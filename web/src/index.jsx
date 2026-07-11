@@ -1,3 +1,5 @@
+import '@douyinfe/semi-ui/react19-adapter';
+
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';

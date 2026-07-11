@@ -111,7 +111,7 @@ export function showError(error) {
   console.error(error);
   if (error.message) {
     if (error.name === 'AxiosError') {
-      switch (error.response.status) {
+      switch (error.response?.status) {
         case 401:
           // 清除用户状态
           localStorage.removeItem('user');
@@ -642,43 +642,7 @@ export const formatSegmentRuleDescription = (rule, t) => {
   return parts.join(' ');
 };
 
-// 计算单个规则的价格
-const calculateSegmentRulePrice = (rule, usedGroupRatio, displayPrice, tokenUnit, currency, precision) => {
-  const inputRatioPriceUSD = rule.model_ratio * 2 * usedGroupRatio;
-  const completionRatioPriceUSD = rule.model_ratio * rule.completion_ratio * 2 * usedGroupRatio;
 
-  const unitDivisor = tokenUnit === 'K' ? 1000 : 1;
-  const unitLabel = tokenUnit === 'K' ? 'K' : 'M';
-
-  const rawDisplayInput = displayPrice(inputRatioPriceUSD);
-  const rawDisplayCompletion = displayPrice(completionRatioPriceUSD);
-
-  const numInput = parseFloat(rawDisplayInput.replace(/[^0-9.]/g, '')) / unitDivisor;
-  const numCompletion = parseFloat(rawDisplayCompletion.replace(/[^0-9.]/g, '')) / unitDivisor;
-
-  let symbol = '$';
-  if (currency === 'CNY') {
-    symbol = '¥';
-  } else if (currency === 'CUSTOM') {
-    try {
-      const statusStr = localStorage.getItem('status');
-      if (statusStr) {
-        const s = JSON.parse(statusStr);
-        symbol = s?.custom_currency_symbol || '¤';
-      } else {
-        symbol = '¤';
-      }
-    } catch (e) {
-      symbol = '¤';
-    }
-  }
-
-  return {
-    inputPrice: `${symbol}${numInput.toFixed(precision)}`,
-    completionPrice: `${symbol}${numCompletion.toFixed(precision)}`,
-    unitLabel,
-  };
-};
 
 export const isVideoModel = (modelName, tags, description) => {
   if (!modelName) return false;
@@ -760,23 +724,7 @@ export const calculateModelPrice = ({
 
   // 3. 根据计费类型计算价格
   if (record.quota_type === 0) {
-    // 按量计费 - 检查是否使用分段定价--LLM Hub
-    // 行716-734
-    if (record.use_segmented_pricing && record.segmented_rules && record.segmented_rules.length > 0) {
-      // 计算所有分段规则的价格
-      const segmentedPrices = record.segmented_rules.map((rule) => ({
-        rule,
-        ...calculateSegmentRulePrice(rule, usedGroupRatio, displayPrice, tokenUnit, currency, precision),
-      }));
 
-      return {
-        isPerToken: true,
-        usedGroup,
-        usedGroupRatio,
-        useSegmentedPricing: true,
-        segmentedPrices,
-      };
-    }
 
     // 按量计费
     const isTokensDisplay = quotaDisplayType === 'TOKENS';
