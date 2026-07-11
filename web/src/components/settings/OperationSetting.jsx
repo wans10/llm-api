@@ -8,6 +8,8 @@ import SettingsLog from '../../pages/Setting/Operation/SettingsLog';
 import SettingsMonitoring from '../../pages/Setting/Operation/SettingsMonitoring';
 import SettingsCreditLimit from '../../pages/Setting/Operation/SettingsCreditLimit';
 import SettingsCheckin from '../../pages/Setting/Operation/SettingsCheckin';
+// 模型排序配置设置组件--LLM Hub
+import SettingsModelSort from '../../pages/Setting/Operation/SettingsModelSort';
 import { API, showError, toBoolean } from '../../helpers';
 
 const OperationSetting = () => {
@@ -59,6 +61,8 @@ const OperationSetting = () => {
     'checkin_setting.enabled': false,
     'checkin_setting.min_quota': 1000,
     'checkin_setting.max_quota': 10000,
+    // 模型排序配置--LLM Hub
+    ModelSortOrder: '',
 
     /* 令牌设置 */
     'token_setting.max_user_tokens': 1000,
@@ -134,6 +138,10 @@ const OperationSetting = () => {
         {/* 签到设置 */}
         <Card style={{ marginTop: '10px' }}>
           <SettingsCheckin options={inputs} refresh={onRefresh} />
+        </Card>
+        {/* 模型排序设置--LLM Hub */}
+        <Card style={{ marginTop: '10px' }}>
+          <SettingsModelSort options={inputs} refresh={onRefresh} />
         </Card>
       </Spin>
     </>

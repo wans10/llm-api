@@ -39,6 +39,13 @@ export function getLogo() {
   return logo;
 }
 
+// 设置 favicon--LLM Hub
+export function getFavicon() {
+    let favicon = localStorage.getItem('favicon');
+    if (!favicon) return '/favicon.png';
+    return favicon;
+}
+
 export function getUserIdFromLocalStorage() {
   let user = localStorage.getItem('user');
   if (!user) return -1;
@@ -233,9 +240,7 @@ export function timestamp2string1(
       nextDay = '0' + nextDay;
     }
     // 周视图结束日期也仅在跨年时显示年份
-    let nextStr = showYear
-      ? nextWeekYear + '-' + nextMonth + '-' + nextDay
-      : nextMonth + '-' + nextDay;
+    let nextStr = showYear ? nextWeekYear + '-' + nextMonth + '-' + nextDay : nextMonth + '-' + nextDay;
     str += ' - ' + nextStr;
   }
   return str;
@@ -588,6 +593,123 @@ export const selectFilter = (input, option) => {
 };
 
 // -------------------------------
+// 格式化分段规则的描述--LLM Hub
+// 行590-676
+export const formatSegmentRuleDescription = (rule, t) => {
+  const parts = [];
+  const formatTokens = (tokens) => {
+    if (tokens === 0) {
+      return null;
+    }
+    if (tokens >= 1000) {
+      const value = tokens / 1000;
+      const formatted = Number.isInteger(value)
+        ? value.toString()
+        : value.toFixed(1).replace(/\.0$/, '');
+      return `${formatted}k`;
+    }
+    return tokens.toString();
+  };
+
+  const inputMinText = formatTokens(rule.input_min);
+  const inputMaxText = formatTokens(rule.input_max);
+  if (inputMinText && inputMaxText) {
+    if (rule.input_min === rule.input_max) {
+      parts.push(`${t('输入')} = ${inputMinText} tokens`);
+    } else {
+      parts.push(`${inputMinText} < ${t('输入')} ≤ ${inputMaxText} tokens`);
+    }
+  } else if (inputMinText) {
+    parts.push(`${t('输入')} > ${inputMinText} tokens`);
+  } else if (inputMaxText) {
+    parts.push(`${t('输入')} ≤ ${inputMaxText} tokens`);
+  }
+
+  const outputMinText = formatTokens(rule.output_min);
+  const outputMaxText = formatTokens(rule.output_max);
+  if (outputMinText && outputMaxText) {
+    if (rule.output_min === rule.output_max) {
+      parts.push(`${t('输出')} = ${outputMaxText} tokens`);
+    } else {
+      parts.push(`${outputMinText} < ${t('输出')} ≤ ${outputMaxText} tokens`);
+    }
+  } else if (outputMinText) {
+    parts.push(`${t('输出')} > ${outputMinText} tokens`);
+  } else if (outputMaxText) {
+    parts.push(`${t('输出')} ≤ ${outputMaxText} tokens`);
+  }
+
+  return parts.join(' ');
+};
+
+// 计算单个规则的价格
+const calculateSegmentRulePrice = (rule, usedGroupRatio, displayPrice, tokenUnit, currency, precision) => {
+  const inputRatioPriceUSD = rule.model_ratio * 2 * usedGroupRatio;
+  const completionRatioPriceUSD = rule.model_ratio * rule.completion_ratio * 2 * usedGroupRatio;
+
+  const unitDivisor = tokenUnit === 'K' ? 1000 : 1;
+  const unitLabel = tokenUnit === 'K' ? 'K' : 'M';
+
+  const rawDisplayInput = displayPrice(inputRatioPriceUSD);
+  const rawDisplayCompletion = displayPrice(completionRatioPriceUSD);
+
+  const numInput = parseFloat(rawDisplayInput.replace(/[^0-9.]/g, '')) / unitDivisor;
+  const numCompletion = parseFloat(rawDisplayCompletion.replace(/[^0-9.]/g, '')) / unitDivisor;
+
+  let symbol = '$';
+  if (currency === 'CNY') {
+    symbol = '¥';
+  } else if (currency === 'CUSTOM') {
+    try {
+      const statusStr = localStorage.getItem('status');
+      if (statusStr) {
+        const s = JSON.parse(statusStr);
+        symbol = s?.custom_currency_symbol || '¤';
+      } else {
+        symbol = '¤';
+      }
+    } catch (e) {
+      symbol = '¤';
+    }
+  }
+
+  return {
+    inputPrice: `${symbol}${numInput.toFixed(precision)}`,
+    completionPrice: `${symbol}${numCompletion.toFixed(precision)}`,
+    unitLabel,
+  };
+};
+
+export const isVideoModel = (modelName, tags, description) => {
+  if (!modelName) return false;
+  const lowerName = modelName.toLowerCase();
+  
+  if (tags && typeof tags === 'string') {
+    const lowerTags = tags.toLowerCase();
+    if (lowerTags.includes('视频生成') || lowerTags.includes('video')) {
+      return true;
+    }
+  }
+
+  if (description && typeof description === 'string') {
+    const lowerDesc = description.toLowerCase();
+    if (lowerDesc.includes('视频生成') || lowerDesc.includes('video')) {
+      return true;
+    }
+  }
+
+  const videoPrefixes = [
+    'sora', 'veo', 'luma', 'runway', 'pika', 'kling', 'minimax-video', 'hunyuan-video', 'cogvideox'
+  ];
+  if (videoPrefixes.some(prefix => lowerName.startsWith(prefix) || lowerName.includes(prefix))) {
+    return true;
+  }
+  
+  if (lowerName.includes('-video-')) return true;
+  
+  return false;
+};
+
 // 模型定价计算工具函数
 export const calculateModelPrice = ({
   record,
@@ -638,6 +760,24 @@ export const calculateModelPrice = ({
 
   // 3. 根据计费类型计算价格
   if (record.quota_type === 0) {
+    // 按量计费 - 检查是否使用分段定价--LLM Hub
+    // 行716-734
+    if (record.use_segmented_pricing && record.segmented_rules && record.segmented_rules.length > 0) {
+      // 计算所有分段规则的价格
+      const segmentedPrices = record.segmented_rules.map((rule) => ({
+        rule,
+        ...calculateSegmentRulePrice(rule, usedGroupRatio, displayPrice, tokenUnit, currency, precision),
+      }));
+
+      return {
+        isPerToken: true,
+        usedGroup,
+        usedGroupRatio,
+        useSegmentedPricing: true,
+        segmentedPrices,
+      };
+    }
+
     // 按量计费
     const isTokensDisplay = quotaDisplayType === 'TOKENS';
     const inputRatioPriceUSD = record.model_ratio * 2 * usedGroupRatio;
@@ -725,13 +865,43 @@ export const calculateModelPrice = ({
       isTokensDisplay: false,
       usedGroup,
       usedGroupRatio,
+      // 是否使用分段定价策略的标识符--LLM Hub
+      useSegmentedPricing: false,
     };
   }
 
   if (record.quota_type === 1) {
-    // 按次计费
+    // 按次/按秒计费
     const priceUSD = parseFloat(record.model_price) * usedGroupRatio;
-    const displayVal = displayPrice(priceUSD);
+    const displayVal = displayPrice(priceUSD, precision);
+
+    let resolutionPrices = [];
+    const extractPrices = (text) => {
+      if (!text || typeof text !== 'string') return;
+      const tokens = text.split(/[\s,，;；\n]+/).filter(Boolean);
+      tokens.forEach(tg => {
+        const match = tg.match(/^([^:]+):\$?([\d.]+)\/(秒|次)$/i);
+        if (match) {
+          const resName = match[1].trim();
+          const basePriceUSD = parseFloat(match[2]);
+          const resPriceUSD = basePriceUSD * usedGroupRatio;
+          const resDisplayVal = displayPrice(resPriceUSD, precision);
+          
+          if (!resolutionPrices.find(rp => rp.resolution === resName)) {
+            resolutionPrices.push({
+              resolution: resName,
+              price: resDisplayVal,
+              unit: match[3]
+            });
+          }
+        }
+      });
+    };
+
+    extractPrices(record.tags);
+    extractPrices(record.description);
+
+    const isVideo = isVideoModel(record.model_name, record.tags, record.description);
 
     return {
       price: displayVal,
@@ -739,6 +909,8 @@ export const calculateModelPrice = ({
       isTokensDisplay: false,
       usedGroup,
       usedGroupRatio,
+      isVideoModel: isVideo,
+      resolutionPrices: resolutionPrices
     };
   }
 
@@ -872,7 +1044,7 @@ export const getModelPriceItems = (
       key: 'fixed',
       label: t('模型价格'),
       value: priceData.price,
-      suffix: ` / ${t('次')}`,
+      suffix: ` / ${priceData.isVideoModel ? t('秒') : t('次')}`,
     },
   ].filter((item) => item.value !== null && item.value !== undefined && item.value !== '');
 };
@@ -971,6 +1143,50 @@ export const formatDynamicPriceSummary = (billingExpr, t, groupRatio = 1) => {
 
 // 格式化价格信息（用于卡片视图）
 export const formatPriceInfo = (priceData, t, quotaDisplayType = 'USD') => {
+  // 分段定价显示--LLM Hub
+  if (priceData.isPerToken && priceData.useSegmentedPricing && priceData.segmentedPrices) {
+    // 对于卡片视图，只显示第一条规则的价格，点击后可以看详情
+    const firstSegment = priceData.segmentedPrices[0];
+    if (firstSegment) {
+      const description = formatSegmentRuleDescription(firstSegment.rule, t);
+      return (
+        <>
+          <span style={{ color: 'var(--semi-color-text-2)', fontSize: '11px', display: 'block', marginBottom: '2px' }}>
+            {description}
+          </span>
+          <span style={{ color: 'var(--semi-color-text-1)' }}>
+            {t('输入')} {firstSegment.inputPrice}/{firstSegment.unitLabel}
+          </span>
+          <span style={{ color: 'var(--semi-color-text-1)' }}>
+            {t('输出')} {firstSegment.completionPrice}/{firstSegment.unitLabel}
+          </span>
+          {priceData.segmentedPrices.length > 1 && (
+            <span style={{ color: 'var(--semi-color-text-2)', fontSize: '11px' }}>
+              (+{priceData.segmentedPrices.length - 1} {t('个规则')})
+            </span>
+          )}
+        </>
+      );
+    }
+  }
+
+  // 分辨率定价显示
+  if (!priceData.isPerToken && priceData.resolutionPrices && priceData.resolutionPrices.length > 0) {
+    const firstRp = priceData.resolutionPrices[0];
+    return (
+      <>
+        <span style={{ color: 'var(--semi-color-text-1)', display: 'block', fontSize: '12px', marginBottom: '2px' }}>
+          <span style={{fontWeight: 600}}>{firstRp.price}</span> / {t(firstRp.unit)} {t('起')}
+        </span>
+        {priceData.resolutionPrices.length > 1 && (
+          <span style={{ color: 'var(--semi-color-text-2)', fontSize: '11px' }}>
+            （{t('含')} {priceData.resolutionPrices.length} {t('种分辨率')}）
+          </span>
+        )}
+      </>
+    );
+  }
+
   const items = getModelPriceItems(priceData, t, quotaDisplayType);
   return (
     <>

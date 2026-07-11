@@ -82,6 +82,12 @@ const renderPlanTitle = (text, record, t) => {
         <Text>{formatDuration(plan, t)}</Text>
         <Text type='tertiary'>{t('重置')}</Text>
         <Text>{formatResetPeriod(plan, t)}</Text>
+        <Text type='tertiary'>{t('模型限制')}</Text>
+        <Text>
+          {plan?.model_limits_enabled && plan?.model_limits
+            ? `${plan.model_limits.split(',').filter(Boolean).length} ${t('个模型')}`
+            : t('不限')}
+        </Text>
       </div>
     </div>
   );

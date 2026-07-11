@@ -434,15 +434,15 @@ const SubscriptionPlansCard = ({
                         <div className='text-xs text-gray-500 mb-2'>
                           {t('总额度')}:{' '}
                           {totalAmount > 0 ? (
-                            <Tooltip
-                              content={`${t('原生额度')}：${usedAmount}/${totalAmount} · ${t('剩余')} ${remainAmount}`}
-                            >
+                            // <Tooltip
+                            //   content={`${t('原生额度')}：${usedAmount}/${totalAmount} · ${t('剩余')} ${remainAmount}`}
+                            // >
                               <span>
                                 {renderQuota(usedAmount)}/
                                 {renderQuota(totalAmount)} · {t('剩余')}{' '}
                                 {renderQuota(remainAmount)}
                               </span>
-                            </Tooltip>
+                            // </Tooltip>
                           ) : (
                             t('不限')
                           )}
@@ -491,6 +491,10 @@ const SubscriptionPlansCard = ({
                   formatSubscriptionResetPeriod(plan, t) === t('不重置')
                     ? null
                     : `${t('额度重置')}: ${formatSubscriptionResetPeriod(plan, t)}`;
+                const modelLimitsLabel =
+                  plan?.model_limits_enabled && plan?.model_limits
+                    ? `${t('可用模型')}: ${plan.model_limits.split(',').filter(Boolean).length} ${t('个模型')}`
+                    : null;
                 const planBenefits = [
                   {
                     label: `${t('有效期')}: ${formatSubscriptionDuration(plan, t)}`,
@@ -499,11 +503,20 @@ const SubscriptionPlansCard = ({
                   totalAmount > 0
                     ? {
                         label: totalLabel,
-                        tooltip: `${t('原生额度')}：${totalAmount}`,
+                        // tooltip: `${t('原生额度')}：${totalAmount}`,
                       }
                     : { label: totalLabel },
                   limitLabel ? { label: limitLabel } : null,
                   upgradeLabel ? { label: upgradeLabel } : null,
+                  modelLimitsLabel
+                    ? {
+                        label: modelLimitsLabel,
+                        tooltip: plan.model_limits
+                          .split(',')
+                          .filter(Boolean)
+                          .join(', '),
+                      }
+                    : null,
                 ].filter(Boolean);
 
                 return (

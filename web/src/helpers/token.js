@@ -1,4 +1,5 @@
 import { API } from './api';
+import { API_ENDPOINT } from '../pages/Home/index';
 
 /**
  * 按需获取单个令牌的真实 key
@@ -54,9 +55,15 @@ export async function fetchTokenKeys() {
 
 /**
  * 获取服务器地址
+ * 优先使用 API_ENDPOINT 配置，回退到系统设置的 server_address，最后使用 window.location.origin
  * @returns {string} 服务器地址
  */
 export function getServerAddress() {
+  // 优先使用 API_ENDPOINT 配置--LLM Hub
+  if (API_ENDPOINT) {
+    return API_ENDPOINT;
+  }
+
   let status = localStorage.getItem('status');
   let serverAddress = '';
 

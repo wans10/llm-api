@@ -7,6 +7,7 @@ import ModelHeader from './components/ModelHeader';
 import ModelBasicInfo from './components/ModelBasicInfo';
 import ModelEndpoints from './components/ModelEndpoints';
 import ModelPricingTable from './components/ModelPricingTable';
+import ModelBoundChannels from './components/ModelBoundChannels';
 import DynamicPricingBreakdown from './components/DynamicPricingBreakdown';
 
 const { Text } = Typography;
@@ -25,6 +26,18 @@ const ModelDetailSideSheet = ({
   vendorsMap,
   endpointMap,
   autoGroups,
+  // 缓存比率阈值--LLM Hub
+  cacheRatio,
+  // 5分钟缓存创建比率阈值--LLM Hub
+  cacheCreationRatio5m,
+  // 1小时缓存创建比率阈值--LLM Hub
+  cacheCreationRatio1h,
+  // 图片比率阈值--LLM Hub
+  imageRatio,
+  // 音频比率阈值--LLM Hub
+  audioRatio,
+  // 音频补全比率阈值--LLM Hub
+  audioCompletionRatio,
   t,
 }) => {
   const isMobile = useIsMobile();
@@ -42,7 +55,7 @@ const ModelDetailSideSheet = ({
         borderBottom: '1px solid var(--semi-color-border)',
       }}
       visible={visible}
-      width={isMobile ? '100%' : 600}
+      width={isMobile ? '100%' : 800}
       closeIcon={
         <Button
           className='semi-button-tertiary semi-button-size-small semi-button-borderless'
@@ -76,6 +89,10 @@ const ModelDetailSideSheet = ({
                 t={t}
               />
             </div>
+            <Divider margin={16} />
+            <div style={{ padding: '0 24px' }}>
+              <ModelBoundChannels modelData={modelData} t={t} />
+            </div>
             {modelData.billing_mode === 'tiered_expr' && modelData.billing_expr && (
               <>
                 <Divider margin={16} />
@@ -99,6 +116,18 @@ const ModelDetailSideSheet = ({
                 showRatio={showRatio}
                 usableGroup={usableGroup}
                 autoGroups={autoGroups}
+                // 缓存命中率指标--LLM Hub
+                cacheRatio={cacheRatio}
+                // 5分钟缓存创建比率指标--LLM Hub
+                cacheCreationRatio5m={cacheCreationRatio5m}
+                // 1小时缓存创建比率指标--LLM Hub
+                cacheCreationRatio1h={cacheCreationRatio1h}
+                // 图片缓存比率指标--LLM Hub
+                imageRatio={imageRatio}
+                // 音频比率指标--LLM Hub
+                audioRatio={audioRatio}
+                // 音频补全比率指标--LLM Hub
+                audioCompletionRatio={audioCompletionRatio}
                 t={t}
               />
             </div>

@@ -150,6 +150,7 @@ func (a *TaskAdaptor) GetModelList() []string {
 		"veo-3.0-fast-generate-001",
 		"veo-3.1-generate-preview",
 		"veo-3.1-fast-generate-preview",
+		"veo-3.1-lite-generate-preview",
 	}
 }
 
@@ -227,6 +228,29 @@ func (a *TaskAdaptor) ParseTaskResult(respBody []byte) (*relaycommon.TaskInfo, e
 		ti.Status = model.TaskStatusInProgress
 		ti.Progress = "50%"
 		return ti, nil
+	}
+
+	if op.Response.RaiMediaFilteredCount > 0 {
+		hasVideo := false
+		if len(op.Response.GenerateVideoResponse.GeneratedVideos) > 0 && op.Response.GenerateVideoResponse.GeneratedVideos[0].Video.URI != "" {
+			hasVideo = true
+		} else if len(op.Response.Videos) > 0 && op.Response.Videos[0].BytesBase64Encoded != "" {
+			hasVideo = true
+		} else if op.Response.BytesBase64Encoded != "" {
+			hasVideo = true
+		} else if op.Response.Video != "" {
+			hasVideo = true
+		}
+		if !hasVideo {
+			ti.Status = model.TaskStatusFailure
+			reason := "Video was filtered out because it violated Google Gemini's usage guidelines."
+			if len(op.Response.RaiMediaFilteredReasons) > 0 {
+				reason = strings.Join(op.Response.RaiMediaFilteredReasons, "; ")
+			}
+			ti.Reason = reason
+			ti.Progress = "100%"
+			return ti, nil
+		}
 	}
 
 	ti.Status = model.TaskStatusSuccess

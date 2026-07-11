@@ -388,14 +388,12 @@ function renderCompactDetailSummary(summarySegments) {
           key={`${segment.text}-${index}`}
           type={segment.tone === 'secondary' ? 'tertiary' : undefined}
           size={segment.tone === 'secondary' ? 'small' : undefined}
+          ellipsis={{ showTooltip: true }}
           style={{
             display: 'block',
             maxWidth: '100%',
             fontSize: 12,
             marginTop: index === 0 ? 0 : 2,
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
           }}
         >
           {segment.text}
@@ -409,8 +407,12 @@ function getUsageLogDetailSummary(record, text, billingDisplayMode, t) {
   const other = getLogOther(record.other);
 
   if (record.type === 6) {
+    const segments = [{ text: t('异步任务退款'), tone: 'primary' }];
+    if (other && other.reason) {
+      segments.push({ text: `${t('详情')}：${other.reason}`, tone: 'secondary' });
+    }
     return {
-      segments: [{ text: t('异步任务退款'), tone: 'primary' }],
+      segments: segments,
     };
   }
 

@@ -1,3 +1,30 @@
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow:
+Allow: /
+Allow: /pricing
+Allow: /about
+
+# 禁止抓取后台管理和 API 路径
+Disallow: /console/
+Disallow: /oauth/
+Disallow: /setup
+Disallow: /api/
+Disallow: /v1/
+Disallow: /user/
+Disallow: /token/
+Disallow: /topup/
+Disallow: /channel/
+Disallow: /log/
+Disallow: /midjourney/
+Disallow: /setting/
+
+# 允许搜索引擎抓取静态资源
+Allow: /logo.png
+Allow: /*.js$
+Allow: /*.css$
+
+# Crawl-delay (降低爬虫对服务器的压力)
+Crawl-delay: 1
+
+# Sitemap
+Sitemap: https://www.llmhub.com.cn/sitemap.xml

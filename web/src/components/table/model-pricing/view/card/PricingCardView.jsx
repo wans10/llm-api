@@ -130,7 +130,12 @@ const PricingCardView = ({
 
   // 获取模型描述
   const getModelDescription = (record) => {
-    return record.description || '';
+    let desc = record.description || '';
+    if (desc) {
+      desc = desc.replace(/[\s,，;；]*([^:,\s]+):\$?([\d.]+)\/(秒|次)/ig, '').trim();
+      desc = desc.replace(/^[,，;；\s]+|[,，;；\s]+$/g, '');
+    }
+    return desc;
   };
 
   // 渲染标签
@@ -160,6 +165,9 @@ const PricingCardView = ({
     if (record.tags) {
       const tagArr = record.tags.split(',').filter(Boolean);
       tagArr.forEach((tg, idx) => {
+        // Skip pricing tags as they are rendered separately
+        if (tg.match(/^([^:]+):\$?([\d.]+)\/(秒|次)$/i)) return;
+        
         customTags.push(
           <Tag
             key={`custom-${idx}`}
@@ -328,7 +336,7 @@ const PricingCardView = ({
                         <div>
                           {t('补全')}:{' '}
                           {model.quota_type === 0
-                            ? parseFloat(model.completion_ratio.toFixed(3))
+                            ? (model.completion_ratio != null ? parseFloat(model.completion_ratio.toFixed(3)) : 0)
                             : t('无')}
                         </div>
                         <div>

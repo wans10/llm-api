@@ -299,7 +299,7 @@ const AccountManagement = ({
               </Card>
 
               {/* Discord绑定 */}
-              <Card className='!rounded-xl'>
+              {/*<Card className='!rounded-xl'>
                 <div className='flex items-center justify-between gap-3'>
                   <div className='flex items-center flex-1 min-w-0'>
                     <div className='w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center mr-3 flex-shrink-0'>
@@ -337,7 +337,7 @@ const AccountManagement = ({
                     </Button>
                   </div>
                 </div>
-              </Card>
+              </Card>*/}
 
               {/* OIDC绑定 */}
               <Card className='!rounded-xl'>
@@ -383,7 +383,7 @@ const AccountManagement = ({
               </Card>
 
               {/* Telegram绑定 */}
-              <Card className='!rounded-xl'>
+              {/*<Card className='!rounded-xl'>
                 <div className='flex items-center justify-between gap-3'>
                   <div className='flex items-center flex-1 min-w-0'>
                     <div className='w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center mr-3 flex-shrink-0'>
@@ -455,10 +455,10 @@ const AccountManagement = ({
                     />
                   </div>
                 </div>
-              </Modal>
+              </Modal>*/}
 
               {/* LinuxDO绑定 */}
-              <Card className='!rounded-xl'>
+              {/*<Card className='!rounded-xl'>
                 <div className='flex items-center justify-between gap-3'>
                   <div className='flex items-center flex-1 min-w-0'>
                     <div className='w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center mr-3 flex-shrink-0'>
@@ -496,7 +496,7 @@ const AccountManagement = ({
                     </Button>
                   </div>
                 </div>
-              </Card>
+              </Card>*/}
 
               {/* 自定义 OAuth 提供商绑定 */}
               {status.custom_oauth_providers &&

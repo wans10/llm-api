@@ -687,6 +687,10 @@ func IsEmailAlreadyTaken(email string) bool {
 	return DB.Unscoped().Where("email = ?", email).Find(&User{}).RowsAffected == 1
 }
 
+func IsUsernameAlreadyTaken(username string) bool {
+	return DB.Unscoped().Where("username = ?", username).Find(&User{}).RowsAffected == 1
+}
+
 func IsWeChatIdAlreadyTaken(wechatId string) bool {
 	return DB.Unscoped().Where("wechat_id = ?", wechatId).Find(&User{}).RowsAffected == 1
 }

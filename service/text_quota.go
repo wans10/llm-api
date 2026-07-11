@@ -13,6 +13,7 @@ import (
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/QuantumNous/new-api/types"
 
 	"github.com/gin-gonic/gin"
@@ -204,6 +205,24 @@ func calculateTextQuotaSummary(ctx *gin.Context, relayInfo *relaycommon.RelayInf
 			}
 		}
 		summary.PromptTokens -= summary.CacheCreationTokens
+	}
+
+	// 使用实际 token 数重新评估分段倍率
+	// pre-consume 阶段使用估算 token 数匹配规则，实际 token 数可能不同，
+	// 需要在 settlement 阶段用真实值重新匹配（与 PostAudioConsumeQuota 保持一致）
+	if relayInfo.PriceData.UseSegmentedRatio && !relayInfo.PriceData.UsePrice {
+		finalModelRatio, finalCompletionRatio, usedSegmented := ratio_setting.GetFinalRatios(
+			relayInfo.OriginModelName,
+			usage.PromptTokens,
+			usage.CompletionTokens,
+			true,
+			summary.ModelRatio,
+			summary.CompletionRatio,
+		)
+		if usedSegmented {
+			summary.ModelRatio = finalModelRatio
+			summary.CompletionRatio = finalCompletionRatio
+		}
 	}
 
 	dPromptTokens := decimal.NewFromInt(int64(summary.PromptTokens))

@@ -17,10 +17,17 @@ import {
   IconCalendarClock,
   IconClose,
   IconCreditCard,
+  IconLink,
   IconSave,
 } from '@douyinfe/semi-icons';
 import { Clock, RefreshCw } from 'lucide-react';
-import { API, showError, showSuccess } from '../../../../helpers';
+import {
+  API,
+  showError,
+  showSuccess,
+  getModelCategories,
+  selectFilter,
+} from '../../../../helpers';
 import {
   quotaToDisplayAmount,
   displayAmountToQuota,
@@ -56,6 +63,7 @@ const AddEditSubscriptionModal = ({
   const [loading, setLoading] = useState(false);
   const [groupOptions, setGroupOptions] = useState([]);
   const [groupLoading, setGroupLoading] = useState(false);
+  const [models, setModels] = useState([]);
   const isMobile = useIsMobile();
   const formApiRef = useRef(null);
   const isEdit = editingPlan?.plan?.id !== undefined;
@@ -78,12 +86,17 @@ const AddEditSubscriptionModal = ({
     upgrade_group: '',
     stripe_price_id: '',
     creem_product_id: '',
+    model_limits: [],
   });
 
   const buildFormValues = () => {
     const base = getInitValues();
     if (editingPlan?.plan?.id === undefined) return base;
     const p = editingPlan.plan || {};
+    let modelLimits = [];
+    if (p.model_limits && p.model_limits !== '') {
+      modelLimits = p.model_limits.split(',').filter(Boolean);
+    }
     return {
       ...base,
       title: p.title || '',
@@ -104,7 +117,42 @@ const AddEditSubscriptionModal = ({
       upgrade_group: p.upgrade_group || '',
       stripe_price_id: p.stripe_price_id || '',
       creem_product_id: p.creem_product_id || '',
+      model_limits: modelLimits,
     };
+  };
+
+  const loadModels = async () => {
+    try {
+      const res = await API.get('/api/user/models');
+      const { success, data } = res.data;
+      if (success) {
+        const categories = getModelCategories(t);
+        const localModelOptions = data.map((model) => {
+          let icon = null;
+          for (const [key, category] of Object.entries(categories)) {
+            if (key !== 'all' && category.filter({ model_name: model })) {
+              icon = category.icon;
+              break;
+            }
+          }
+          return {
+            label: (
+              <span className='flex items-center gap-1'>
+                {icon}
+                {model}
+              </span>
+            ),
+            value: model,
+          };
+        });
+        setModels(localModelOptions);
+      } else {
+        setModels([]);
+      }
+    } catch (error) {
+      console.error('Failed to load models:', error);
+      setModels([]);
+    }
   };
 
   useEffect(() => {
@@ -120,6 +168,7 @@ const AddEditSubscriptionModal = ({
       })
       .catch(() => setGroupOptions([]))
       .finally(() => setGroupLoading(false));
+    loadModels();
   }, [visible]);
 
   const submit = async (values) => {
@@ -129,6 +178,7 @@ const AddEditSubscriptionModal = ({
     }
     setLoading(true);
     try {
+      const modelLimitsStr = (values.model_limits || []).join(',');
       const payload = {
         plan: {
           ...values,
@@ -145,6 +195,8 @@ const AddEditSubscriptionModal = ({
           max_purchase_per_user: Number(values.max_purchase_per_user || 0),
           total_amount: displayAmountToQuota(values.total_amount),
           upgrade_group: values.upgrade_group || '',
+          model_limits_enabled: modelLimitsStr.length > 0,
+          model_limits: modelLimitsStr,
         },
       };
       if (editingPlan?.plan?.id) {
@@ -478,6 +530,49 @@ const AddEditSubscriptionModal = ({
                           disabled
                         />
                       )}
+                    </Col>
+                  </Row>
+                </Card>
+
+                {/* 模型限制 */}
+                <Card className='!rounded-2xl shadow-sm border-0 mb-4'>
+                  <div className='flex items-center mb-2'>
+                    <Avatar
+                      size='small'
+                      color='cyan'
+                      className='mr-2 shadow-md'
+                    >
+                      <IconLink size={16} />
+                    </Avatar>
+                    <div>
+                      <Text className='text-lg font-medium'>
+                        {t('模型限制')}
+                      </Text>
+                      <div className='text-xs text-gray-600'>
+                        {t('限制该订阅套餐可使用的模型范围')}
+                      </div>
+                    </div>
+                  </div>
+
+                  <Row gutter={12}>
+                    <Col span={24}>
+                      <Form.Select
+                        field='model_limits'
+                        label={t('模型限制列表')}
+                        placeholder={t(
+                          '请选择该套餐支持的模型，留空支持所有模型',
+                        )}
+                        multiple
+                        optionList={models}
+                        extraText={t(
+                          '选择后，通过该订阅套餐计费的请求只能使用选中的模型；留空则不限制',
+                        )}
+                        filter={selectFilter}
+                        autoClearSearchValue={false}
+                        searchPosition='dropdown'
+                        showClear
+                        style={{ width: '100%' }}
+                      />
                     </Col>
                   </Row>
                 </Card>

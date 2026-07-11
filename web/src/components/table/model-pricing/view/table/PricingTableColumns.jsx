@@ -7,6 +7,8 @@ import {
   calculateModelPrice,
   getModelPriceItems,
   getLobeHubIcon,
+  // 格式化分段定价规则描述--LLM Hub
+  formatSegmentRuleDescription,
 } from '../../../../../helpers';
 import {
   renderLimitedItems,
@@ -126,6 +128,7 @@ export const getPricingTableColumns = ({
   const modelNameColumn = {
     title: t('模型名称'),
     dataIndex: 'model_name',
+    width: 360, // 设置一个宽度，防止名称过长时表格布局被破坏
     render: (text, record, index) => {
       return renderModelTag(text, {
         onClick: () => {
@@ -189,7 +192,7 @@ export const getPricingTableColumns = ({
     ),
     dataIndex: 'model_ratio',
     render: (text, record, index) => {
-      const completionRatio = parseFloat(record.completion_ratio.toFixed(3));
+      const completionRatio = record.completion_ratio != null ? parseFloat(record.completion_ratio.toFixed(3)) : 0;
       const priceData = getPriceData(record);
 
       return (
@@ -212,21 +215,68 @@ export const getPricingTableColumns = ({
   const priceColumn = {
     title: siteDisplayType === 'TOKENS' ? t('计费摘要') : t('模型价格'),
     dataIndex: 'model_price',
+    width: 360, // 设置一个宽度，防止名称过长时表格布局被破坏
     ...(isMobile ? {} : { fixed: 'right' }),
     render: (text, record, index) => {
       const priceData = getPriceData(record);
       const priceItems = getModelPriceItems(priceData, t, siteDisplayType);
 
-      return (
-        <div className='space-y-1'>
-          {priceItems.map((item) => (
-            <div key={item.key} className='text-gray-700'>
-              {item.label} {item.value}
-              {item.suffix}
+      // 动态计费显示
+      if (priceData.isDynamicPricing) {
+        return (
+          <div className='text-gray-500 text-sm'>
+            <Tag color='amber' shape='circle' size='small'>
+              {t('动态计费')}
+            </Tag>
+          </div>
+        );
+      }
+
+      // 分段定价显示--LLM Hub
+      if (priceData.isPerToken && priceData.useSegmentedPricing && priceData.segmentedPrices) {
+        return (
+          <div className='space-y-2'>
+            {priceData.segmentedPrices.map((segment, idx) => {
+              const description = formatSegmentRuleDescription(segment.rule, t);
+              return (
+                <div key={idx} className='border-b border-gray-200 pb-2 last:border-b-0 last:pb-0'>
+                  <div className='text-xs text-gray-500 mb-1'>
+                    {description}
+                  </div>
+                  <div className='text-gray-700'>
+                    {t('输入')} {segment.inputPrice} / 1{segment.unitLabel} tokens
+                  </div>
+                  <div className='text-gray-700'>
+                    {t('输出')} {segment.completionPrice} / 1{segment.unitLabel} tokens
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        );
+      }
+
+      // 普通按量计费显示--LLM Hub
+      if (priceData.isPerToken) {
+        return (
+          <div className='space-y-1'>
+            <div className='text-gray-700'>
+              {t('输入')} {priceData.inputPrice} / 1{priceData.unitLabel} tokens
             </div>
-          ))}
-        </div>
-      );
+            <div className='text-gray-700'>
+              {t('输出')} {priceData.completionPrice} / 1{priceData.unitLabel}{' '}
+              tokens
+            </div>
+          </div>
+        );
+      } else {
+        // 按次计费显示--LLM Hub
+        return (
+          <div className='text-gray-700'>
+            {t('模型价格')}：{priceData.price}
+          </div>
+        );
+      }
     },
   };
 

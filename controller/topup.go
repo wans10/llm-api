@@ -116,11 +116,20 @@ func GetTopUpInfo(c *gin.Context) {
 
 type EpayRequest struct {
 	Amount        int64  `json:"amount"`
+	CurrencyType  string `json:"currency_type"` // 前端传递的货币类型: USD/CNY--LLM Hub
 	PaymentMethod string `json:"payment_method"`
 }
 
 type AmountRequest struct {
-	Amount int64 `json:"amount"`
+	Amount       int64  `json:"amount"`
+	CurrencyType string `json:"currency_type"` // 前端传递的货币类型: USD/CNY--LLM Hub
+	TopUpCode    string `json:"top_up_code"`
+}
+
+// isValidCurrencyType validates the currency type input--LLM Hub
+// Valid values: empty string (use backend default), "USD", "CNY"
+func isValidCurrencyType(currencyType string) bool {
+	return currencyType == "" || currencyType == "USD" || currencyType == "CNY"
 }
 
 func GetEpayClient() *epay.Client {
@@ -137,7 +146,9 @@ func GetEpayClient() *epay.Client {
 	return withUrl
 }
 
-func getPayMoney(amount int64, group string) float64 {
+// getPayMoney 计算实际支付金额
+// currencyType: 前端传递的货币类型，空字符串时使用后端配置--LLM Hub
+func getPayMoney(amount int64, group string, currencyType string) float64 {
 	dAmount := decimal.NewFromInt(amount)
 	// 充值金额以“展示类型”为准：
 	// - USD/CNY: 前端传 amount 为金额单位；TOKENS: 前端传 tokens，需要换成 USD 金额
@@ -152,7 +163,22 @@ func getPayMoney(amount int64, group string) float64 {
 	}
 
 	dTopupGroupRatio := decimal.NewFromFloat(topupGroupRatio)
-	dPrice := decimal.NewFromFloat(operation_setting.Price)
+	// 使用前端传递的货币类型，如果未传递则回退到后端配置--LLM Hub
+	effectiveDisplayType := currencyType
+	if effectiveDisplayType == "" {
+		effectiveDisplayType = operation_setting.GetQuotaDisplayType()
+	}
+
+	// CNY 模式：预设值直接是人民币金额，不乘汇率
+	// USD 模式：预设值是美元金额，也不乘汇率（后端收到的就是 USD 金额）
+	// 只有 TOKENS/CUSTOM 模式才需要乘以汇率
+	var dPrice decimal.Decimal
+	if effectiveDisplayType == "CNY" || effectiveDisplayType == "USD" {
+		dPrice = decimal.NewFromFloat(1.0)
+	} else {
+		dPrice = decimal.NewFromFloat(operation_setting.Price)
+	}
+
 	// apply optional preset discount by the original request amount (if configured), default 1.0
 	discount := 1.0
 	if ds, ok := operation_setting.GetPaymentSetting().AmountDiscount[int(amount)]; ok {
@@ -184,6 +210,11 @@ func RequestEpay(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "参数错误"})
 		return
 	}
+	// Validate currency type--LLM Hub
+	if !isValidCurrencyType(req.CurrencyType) {
+		c.JSON(400, gin.H{"message": "error", "data": "无效的货币类型"})
+		return
+	}
 	if req.Amount < getMinTopup() {
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": fmt.Sprintf("充值数量不能小于 %d", getMinTopup())})
 		return
@@ -195,7 +226,7 @@ func RequestEpay(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "获取用户分组失败"})
 		return
 	}
-	payMoney := getPayMoney(req.Amount, group)
+	payMoney := getPayMoney(req.Amount, group, req.CurrencyType) // 使用前端传递的货币类型
 	if payMoney < 0.01 {
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "充值金额过低"})
 		return
@@ -387,6 +418,16 @@ func EpayNotify(c *gin.Context) {
 			//user, _ := model.GetUserById(topUp.UserId, false)
 			//user.Quota += topUp.Amount * 500000
 			dAmount := decimal.NewFromInt(int64(topUp.Amount))
+
+			// CNY 模式下，需要将人民币金额转换为 USD 等值额度--LLM Hub
+			// 用户支付 10 CNY，获得 10/7.3 ≈ 1.37 USD 等值额度
+			if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeCNY {
+				dExchangeRate := decimal.NewFromFloat(operation_setting.Price) // Price 就是 USD/CNY 汇率
+				if dExchangeRate.GreaterThan(decimal.Zero) {
+					dAmount = dAmount.Div(dExchangeRate)
+				}
+			}
+
 			dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
 			quotaToAdd := int(dAmount.Mul(dQuotaPerUnit).IntPart())
 			err = model.IncreaseUserQuota(topUp.UserId, quotaToAdd, true)
@@ -409,6 +450,11 @@ func RequestAmount(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "参数错误"})
 		return
 	}
+	// Validate currency type--LLM Hub
+	if !isValidCurrencyType(req.CurrencyType) {
+		c.JSON(400, gin.H{"message": "error", "data": "无效的货币类型"})
+		return
+	}
 
 	if req.Amount < getMinTopup() {
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": fmt.Sprintf("充值数量不能小于 %d", getMinTopup())})
@@ -420,7 +466,7 @@ func RequestAmount(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "获取用户分组失败"})
 		return
 	}
-	payMoney := getPayMoney(req.Amount, group)
+	payMoney := getPayMoney(req.Amount, group, req.CurrencyType) // 使用前端传递的货币类型
 	if payMoney <= 0.01 {
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "充值金额过低"})
 		return

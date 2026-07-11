@@ -295,6 +295,7 @@ export const getTaskLogsColumns = ({
         );
       },
     },
+    /*
     {
       key: COLUMN_KEYS.PLATFORM,
       title: t('平台'),
@@ -303,6 +304,7 @@ export const getTaskLogsColumns = ({
         return <div>{renderPlatform(text, t)}</div>;
       },
     },
+    */
     {
       key: COLUMN_KEYS.TYPE,
       title: t('类型'),

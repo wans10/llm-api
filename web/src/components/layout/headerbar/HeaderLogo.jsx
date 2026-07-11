@@ -20,7 +20,7 @@ const HeaderLogo = ({
 
   return (
     <Link to='/' className='group flex items-center gap-2'>
-      <div className='relative w-8 h-8 md:w-8 md:h-8'>
+      <div className='relative w-14 h-7 md:w-20 md:h-10 ml-2'>
         <SkeletonWrapper loading={isLoading || !logoLoaded} type='image' />
         <img
           src={logo}
@@ -28,7 +28,8 @@ const HeaderLogo = ({
           className={`absolute inset-0 w-full h-full transition-all duration-200 group-hover:scale-110 rounded-full ${!isLoading && logoLoaded ? 'opacity-100' : 'opacity-0'}`}
         />
       </div>
-      <div className='hidden md:flex items-center gap-2'>
+      {/*取消系统名称显示--LLM Hub  */}
+      {/*<div className='hidden md:flex items-center gap-2'>
         <div className='flex items-center gap-2'>
           <SkeletonWrapper
             loading={isLoading}
@@ -54,7 +55,7 @@ const HeaderLogo = ({
             </Tag>
           )}
         </div>
-      </div>
+      </div>*/}
     </Link>
   );
 };

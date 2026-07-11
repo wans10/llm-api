@@ -19,18 +19,14 @@ const PricingDisplaySettings = ({
   const supportsCurrencyDisplay = siteDisplayType !== 'TOKENS';
 
   const items = [
-    ...(supportsCurrencyDisplay
-      ? [
-          {
-            value: 'recharge',
-            label: t('充值价格显示'),
-          },
-        ]
-      : []),
     {
+      value: 'recharge',
+      label: t('充值价格显示'),
+    },
+    /*{
       value: 'ratio',
       label: t('显示倍率'),
-    },
+    },*/
     {
       value: 'tableView',
       label: t('表格视图'),

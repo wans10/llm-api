@@ -273,6 +273,8 @@ export const getModelsColumns = ({
     {
       title: t('模型名称'),
       dataIndex: 'model_name',
+      // 比较两个对象的model_name属性进行排序--LLM Hub
+      sorter: (a, b) => a.model_name.localeCompare(b.model_name),
       render: (text) => (
         <Text copyable onClick={(e) => e.stopPropagation()}>
           {text}

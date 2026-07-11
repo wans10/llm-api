@@ -15,6 +15,7 @@ import (
 	"github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/relay/channel"
+	geminitask "github.com/QuantumNous/new-api/relay/channel/task/gemini"
 	taskcommon "github.com/QuantumNous/new-api/relay/channel/task/taskcommon"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/service"
@@ -39,22 +40,20 @@ type ImageURL struct {
 }
 
 type responseTask struct {
-	ID                 string `json:"id"`
-	TaskID             string `json:"task_id,omitempty"` //兼容旧接口
-	Object             string `json:"object"`
-	Model              string `json:"model"`
-	Status             string `json:"status"`
-	Progress           int    `json:"progress"`
-	CreatedAt          int64  `json:"created_at"`
-	CompletedAt        int64  `json:"completed_at,omitempty"`
-	ExpiresAt          int64  `json:"expires_at,omitempty"`
-	Seconds            string `json:"seconds,omitempty"`
-	Size               string `json:"size,omitempty"`
-	RemixedFromVideoID string `json:"remixed_from_video_id,omitempty"`
-	Error              *struct {
-		Message string `json:"message"`
-		Code    string `json:"code"`
-	} `json:"error,omitempty"`
+	ID                 string   `json:"id"`
+	TaskID             string   `json:"task_id,omitempty"` //兼容旧接口
+	Object             string   `json:"object"`
+	Model              string   `json:"model"`
+	Status             string   `json:"status"`
+	Progress           any      `json:"progress,omitempty"`
+	CreatedAt          int64    `json:"created_at"`
+	CompletedAt        int64    `json:"completed_at,omitempty"`
+	ExpiresAt          int64    `json:"expires_at,omitempty"`
+	Seconds            any      `json:"seconds,omitempty"`
+	Size               any      `json:"size,omitempty"`
+	RemixedFromVideoID string   `json:"remixed_from_video_id,omitempty"`
+	UnsignedURLs       []string `json:"unsigned_urls,omitempty"` // OpenRouter: direct video download URLs
+	Error              any      `json:"error,omitempty"`
 }
 
 // ============================
@@ -110,8 +109,29 @@ func (a *TaskAdaptor) EstimateBilling(c *gin.Context, info *relaycommon.RelayInf
 	if seconds == 0 {
 		seconds = req.Duration
 	}
+
+	modelName := strings.ToLower(info.UpstreamModelName)
+	if modelName == "" {
+		modelName = strings.ToLower(info.OriginModelName)
+	}
+
+	isVeo := strings.Contains(modelName, "veo")
+
 	if seconds <= 0 {
-		seconds = 4
+		if isVeo {
+			seconds = 8
+		} else {
+			seconds = 4
+		}
+	}
+
+	if isVeo {
+		resolution := geminitask.ResolveVeoResolution(req.Metadata, req.Size)
+		resRatio := geminitask.VeoResolutionRatio(modelName, resolution)
+		return map[string]float64{
+			"seconds":    float64(seconds),
+			"resolution": resRatio,
+		}
 	}
 
 	size := req.Size
@@ -287,6 +307,45 @@ func (a *TaskAdaptor) GetChannelName() string {
 	return ChannelName
 }
 
+func convertToInt(val any) int {
+	if val == nil {
+		return 0
+	}
+	switch v := val.(type) {
+	case int:
+		return v
+	case int64:
+		return int(v)
+	case float64:
+		return int(v)
+	case string:
+		i, _ := strconv.Atoi(v)
+		return i
+	}
+	return 0
+}
+
+func extractErrorMessage(errVal any) string {
+	if errVal == nil {
+		return ""
+	}
+	switch v := errVal.(type) {
+	case string:
+		return v
+	case map[string]any:
+		if msg, ok := v["message"].(string); ok {
+			return msg
+		}
+		if msg, ok := v["msg"].(string); ok {
+			return msg
+		}
+		if detail, ok := v["detail"].(string); ok {
+			return detail
+		}
+	}
+	return fmt.Sprintf("%v", errVal)
+}
+
 func (a *TaskAdaptor) ParseTaskResult(respBody []byte) (*relaycommon.TaskInfo, error) {
 	resTask := responseTask{}
 	if err := common.Unmarshal(respBody, &resTask); err != nil {
@@ -304,24 +363,40 @@ func (a *TaskAdaptor) ParseTaskResult(respBody []byte) (*relaycommon.TaskInfo, e
 		taskResult.Status = model.TaskStatusInProgress
 	case "completed":
 		taskResult.Status = model.TaskStatusSuccess
-		// Url intentionally left empty — the caller constructs the proxy URL using the public task ID
-	case "failed", "cancelled":
+		// OpenRouter returns video URLs in unsigned_urls; extract the first one so the
+		// task stores a direct download link instead of relying on a /content proxy endpoint.
+		if len(resTask.UnsignedURLs) > 0 {
+			taskResult.Url = resTask.UnsignedURLs[0]
+		}
+	case "failed", "cancelled", "expired":
 		taskResult.Status = model.TaskStatusFailure
-		if resTask.Error != nil {
-			taskResult.Reason = resTask.Error.Message
+		errMsg := extractErrorMessage(resTask.Error)
+		if errMsg != "" {
+			taskResult.Reason = errMsg
 		} else {
 			taskResult.Reason = "task failed"
 		}
 	default:
 	}
-	if resTask.Progress > 0 && resTask.Progress < 100 {
-		taskResult.Progress = fmt.Sprintf("%d%%", resTask.Progress)
+	progress := convertToInt(resTask.Progress)
+	if progress > 0 && progress < 100 {
+		taskResult.Progress = fmt.Sprintf("%d%%", progress)
 	}
 
 	return &taskResult, nil
 }
 
 func (a *TaskAdaptor) ConvertToOpenAIVideo(task *model.Task) ([]byte, error) {
+	if string(task.Platform) == strconv.Itoa(constant.ChannelTypeOpenRouter) {
+		openAIVideo := task.ToOpenAIVideo()
+		if task.Status == model.TaskStatusFailure && task.FailReason != "" {
+			openAIVideo.Error = &dto.OpenAIVideoError{
+				Message: task.FailReason,
+			}
+		}
+		return common.Marshal(openAIVideo)
+	}
+
 	data := task.Data
 	var err error
 	if data, err = sjson.SetBytes(data, "id", task.TaskID); err != nil {

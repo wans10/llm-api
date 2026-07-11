@@ -45,12 +45,13 @@ type operationResponse struct {
 	Name     string `json:"name"`
 	Done     bool   `json:"done"`
 	Response struct {
-		Type                  string           `json:"@type"`
-		RaiMediaFilteredCount int              `json:"raiMediaFilteredCount"`
-		Videos                []operationVideo `json:"videos"`
-		BytesBase64Encoded    string           `json:"bytesBase64Encoded"`
-		Encoding              string           `json:"encoding"`
-		Video                 string           `json:"video"`
+		Type                    string           `json:"@type"`
+		RaiMediaFilteredCount   int              `json:"raiMediaFilteredCount"`
+		RaiMediaFilteredReasons []string         `json:"raiMediaFilteredReasons"`
+		Videos                  []operationVideo `json:"videos"`
+		BytesBase64Encoded      string           `json:"bytesBase64Encoded"`
+		Encoding                string           `json:"encoding"`
+		Video                   string           `json:"video"`
 	} `json:"response"`
 	Error struct {
 		Message string `json:"message"`
@@ -234,6 +235,7 @@ func (a *TaskAdaptor) GetModelList() []string {
 		"veo-3.0-fast-generate-001",
 		"veo-3.1-generate-preview",
 		"veo-3.1-fast-generate-preview",
+		"veo-3.1-lite-generate-preview",
 	}
 }
 func (a *TaskAdaptor) GetChannelName() string { return "vertex" }
@@ -307,6 +309,26 @@ func (a *TaskAdaptor) ParseTaskResult(respBody []byte) (*relaycommon.TaskInfo, e
 		ti.Status = model.TaskStatusInProgress
 		ti.Progress = "50%"
 		return ti, nil
+	}
+	if op.Response.RaiMediaFilteredCount > 0 {
+		hasVideo := false
+		if len(op.Response.Videos) > 0 && op.Response.Videos[0].BytesBase64Encoded != "" {
+			hasVideo = true
+		} else if op.Response.BytesBase64Encoded != "" {
+			hasVideo = true
+		} else if op.Response.Video != "" {
+			hasVideo = true
+		}
+		if !hasVideo {
+			ti.Status = model.TaskStatusFailure
+			reason := "Video was filtered out because it violated Vertex AI's usage guidelines."
+			if len(op.Response.RaiMediaFilteredReasons) > 0 {
+				reason = strings.Join(op.Response.RaiMediaFilteredReasons, "; ")
+			}
+			ti.Reason = reason
+			ti.Progress = "100%"
+			return ti, nil
+		}
 	}
 	ti.Status = model.TaskStatusSuccess
 	ti.Progress = "100%"

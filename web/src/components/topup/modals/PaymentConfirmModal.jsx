@@ -2,6 +2,7 @@ import React from 'react';
 import { Modal, Typography, Card, Skeleton } from '@douyinfe/semi-ui';
 import { SiAlipay, SiWechat, SiStripe } from 'react-icons/si';
 import { CreditCard } from 'lucide-react';
+import { getCurrencyConfig } from '../../../helpers/render';
 
 const { Text } = Typography;
 
@@ -25,6 +26,18 @@ const PaymentConfirmModal = ({
     discountRate && discountRate > 0 && discountRate < 1 && amountNumber > 0;
   const originalAmount = hasDiscount ? amountNumber / discountRate : 0;
   const discountAmount = hasDiscount ? originalAmount - amountNumber : 0;
+  
+  // 根据货币类型获取正确的货币符号--LLM Hub
+  const { symbol: currencySymbol, type: currencyType } = getCurrencyConfig();
+  const getCurrencyDisplay = (value) => {
+    if (currencyType === 'USD') {
+      return '$' + value.toFixed(2);
+    } else if (currencyType === 'CNY') {
+      return value.toFixed(2) + ' CNY';
+    } else {
+      return value.toFixed(2) + ' ' + currencySymbol;
+    }
+  };
   return (
     <Modal
       title={
@@ -44,14 +57,14 @@ const PaymentConfirmModal = ({
       <div className='space-y-4'>
         <Card className='!rounded-xl !border-0 bg-slate-50 dark:bg-slate-800'>
           <div className='space-y-3'>
-            <div className='flex justify-between items-center'>
+            {/*<div className='flex justify-between items-center'>
               <Text strong className='text-slate-700 dark:text-slate-200'>
                 {t('充值数量')}：
               </Text>
               <Text className='text-slate-900 dark:text-slate-100'>
                 {renderQuotaWithAmount(topUpCount)}
               </Text>
-            </div>
+            </div>*/}
             <div className='flex justify-between items-center'>
               <Text strong className='text-slate-700 dark:text-slate-200'>
                 {t('实付金额')}：
@@ -78,7 +91,7 @@ const PaymentConfirmModal = ({
                     {t('原价')}：
                   </Text>
                   <Text delete className='text-slate-500 dark:text-slate-400'>
-                    {`${originalAmount.toFixed(2)} ${t('元')}`}
+                    {getCurrencyDisplay(originalAmount)}
                   </Text>
                 </div>
                 <div className='flex justify-between items-center'>
@@ -86,7 +99,7 @@ const PaymentConfirmModal = ({
                     {t('优惠')}：
                   </Text>
                   <Text className='text-emerald-600 dark:text-emerald-400'>
-                    {`- ${discountAmount.toFixed(2)} ${t('元')}`}
+                    {'- ' + getCurrencyDisplay(discountAmount)}
                   </Text>
                 </div>
               </>

@@ -8,19 +8,21 @@ const { Text } = Typography;
 const ModelBasicInfo = ({ modelData, vendorsMap = {}, t }) => {
   // 获取模型描述（使用后端真实数据）
   const getModelDescription = () => {
-    if (!modelData) return t('暂无模型描述');
+    let desc = '';
 
     // 优先使用后端提供的描述
-    if (modelData.description) {
-      return modelData.description;
+    if (modelData?.description) {
+      desc = modelData.description;
+    } else if (modelData?.vendor_description) {
+      desc = t('供应商信息：') + modelData.vendor_description;
     }
 
-    // 如果没有描述但有供应商描述，显示供应商信息
-    if (modelData.vendor_description) {
-      return t('供应商信息：') + modelData.vendor_description;
+    if (desc && typeof desc === 'string') {
+      desc = desc.replace(/[\s,，;；]*([^:,\s]+):\$?([\d.]+)\/(秒|次)/ig, '').trim();
+      desc = desc.replace(/^[,，;；\s]+|[,，;；\s]+$/g, '');
     }
 
-    return t('暂无模型描述');
+    return desc || t('暂无模型描述');
   };
 
   // 获取模型标签
@@ -31,6 +33,7 @@ const ModelBasicInfo = ({ modelData, vendorsMap = {}, t }) => {
       const customTags = modelData.tags.split(',').filter((tag) => tag.trim());
       customTags.forEach((tag) => {
         const tagText = tag.trim();
+        if (tagText.match(/^([^:]+):\$?([\d.]+)\/(秒|次)$/i)) return; // Skip pricing tags
         tags.push({ text: tagText, color: stringToColor(tagText) });
       });
     }

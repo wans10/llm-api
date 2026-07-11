@@ -33,6 +33,9 @@ func GetEndpointTypesByChannelType(channelType int, modelName string) []constant
 	default:
 		if IsOpenAIResponseOnlyModel(modelName) {
 			endpointTypes = []constant.EndpointType{constant.EndpointTypeOpenAIResponse}
+			// 添加 OpenAI Realtime 端点支持--LLM Hub
+		} else if IsOpenAIRealtimeModel(modelName) {
+			endpointTypes = []constant.EndpointType{constant.EndpointTypeOpenAIRealtime}
 		} else {
 			endpointTypes = []constant.EndpointType{constant.EndpointTypeOpenAI}
 		}

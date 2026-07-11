@@ -1,6 +1,7 @@
 import i18next from 'i18next';
 import { Modal, Tag, Typography, Avatar } from '@douyinfe/semi-ui';
 import { copy, showSuccess } from './utils';
+import { decodeFromBase64 } from './base64';
 import { MOBILE_BREAKPOINT } from '../hooks/common/useIsMobile';
 import {
   BILLING_PRICING_VARS,
@@ -338,12 +339,12 @@ export function getChannelIcon(channelType) {
     case 15: // 百度文心千帆
     case 46: // 百度文心千帆V2
       return <Wenxin.Color size={iconSize} />;
-    case 17: // 阿里通义千问
+    case 17: // 阿里云百炼
       return <Qwen.Color size={iconSize} />;
     case 18: // 讯飞星火认知
       return <Spark.Color size={iconSize} />;
     case 16: // 智谱 ChatGLM
-    case 26: // 智谱 GLM-4V
+    case 26: // 智谱
       return <Zhipu.Color size={iconSize} />;
     case 24: // Google Gemini
     case 11: // Google PaLM2
@@ -372,7 +373,7 @@ export function getChannelIcon(channelType) {
       return <SiliconCloud.Color size={iconSize} />;
     case 42: // Mistral AI
       return <Mistral.Color size={iconSize} />;
-    case 45: // 字节火山方舟、豆包通用
+    case 45: // 火山方舟
       return <Doubao.Color size={iconSize} />;
     case 48: // xAI
       return <XAI size={iconSize} />;
@@ -1077,11 +1078,30 @@ export function renderQuotaWithAmount(amount) {
 }
 
 /**
+ * 根据当前语言获取有效的货币显示类型
+ * 中文使用 CNY，非中文使用 USD--LLM Hub
+ * @returns {string} - 'USD', 'CNY', 'CUSTOM', 或 'TOKENS'
+ */
+export function getEffectiveQuotaDisplayType() {
+  const currentLang = i18next.language || 'en';
+  const isChinese = currentLang.startsWith('zh');
+  
+  // 根据语言覆盖货币类型：中文用CNY，非中文用USD
+  if (isChinese) {
+    return 'CNY';
+  } else {
+    return 'USD';
+  }
+}
+
+/**
  * 获取当前货币配置信息
+ * 根据语言自动选择货币类型：中文CNY，非中文USD--LLM Hub
  * @returns {Object} - { symbol, rate, type }
  */
 export function getCurrencyConfig() {
-  const quotaDisplayType = localStorage.getItem('quota_display_type') || 'USD';
+  // 使用基于语言的货币类型，而不是后端设置--LLM Hub
+  const quotaDisplayType = getEffectiveQuotaDisplayType();
   const statusStr = localStorage.getItem('status');
 
   let symbol = '$';
@@ -2264,17 +2284,22 @@ export function renderTieredModelPrice(opts) {
     cache_creation_tokens_1h: cacheCreationTokens1h = 0,
   } = opts;
   let exprStr = '';
-  try { exprStr = atob(exprB64); } catch { /* ignore */ }
+  try { exprStr = decodeFromBase64(exprB64); } catch { /* ignore */ }
   const tiers = parseTiersFromExpr(exprStr);
   if (tiers.length === 0) {
     return i18next.t('阶梯计费（表达式解析失败）');
   }
 
-  const tier = tiers.find((t) => t.label === matchedTier) || tiers[0];
+  const tier = tiers.find((t) => (t.label || '').trim() === (matchedTier || '').trim()) || tiers[0];
   const { symbol, rate } = getCurrencyConfig();
   const gr = groupRatio || 1;
 
-  const priceLines = BILLING_PRICING_VARS.map((v) => [v.field, v.label]);
+  const hasAnyCacheTokens = cacheTokens > 0 || cacheCreationTokens > 0
+    || cacheCreationTokens5m > 0 || cacheCreationTokens1h > 0;
+
+  const priceLines = BILLING_PRICING_VARS
+    .filter((v) => v.group !== 'cache' || hasAnyCacheTokens)
+    .map((v) => [v.field, v.label]);
 
   const lines = [
     buildBillingText('命中档位：{{tier}}', { tier: matchedTier || tier.label }),
@@ -2302,9 +2327,9 @@ export function renderTieredModelPriceSimple(opts) {
     outputMode = 'segments',
   } = opts;
   let exprStr = '';
-  try { exprStr = atob(exprB64); } catch { /* ignore */ }
+  try { exprStr = decodeFromBase64(exprB64); } catch { /* ignore */ }
   const tiers = parseTiersFromExpr(exprStr);
-  const tier = tiers.find((t) => t.label === matchedTier) || tiers[0];
+  const tier = tiers.find((t) => (t.label || '').trim() === (matchedTier || '').trim()) || tiers[0];
 
   if (outputMode === 'segments') {
     const segments = [
@@ -2315,7 +2340,11 @@ export function renderTieredModelPriceSimple(opts) {
     ];
 
     if (tier && isPriceDisplayMode(displayMode)) {
-      const priceSegments = BILLING_PRICING_VARS.map((v) => [v.field, v.shortLabel]);
+      const hasAnyCacheTokens = cacheTokens > 0 || cacheCreationTokens > 0
+        || cacheCreationTokens5m > 0 || cacheCreationTokens1h > 0;
+      const priceSegments = BILLING_PRICING_VARS
+        .filter((v) => v.group !== 'cache' || hasAnyCacheTokens)
+        .map((v) => [v.field, v.shortLabel]);
       for (const [field, label] of priceSegments) {
         if (tier[field] > 0) {
           segments.push({

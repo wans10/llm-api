@@ -9,6 +9,23 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// getModelSortOrder 从配置中获取模型排序列表--LLM Hub
+func getModelSortOrder() []string {
+	common.OptionMapRWMutex.RLock()
+	sortOrderStr := common.OptionMap["ModelSortOrder"]
+	common.OptionMapRWMutex.RUnlock()
+
+	if sortOrderStr == "" {
+		return []string{}
+	}
+
+	var sortOrder []string
+	if err := common.Unmarshal([]byte(sortOrderStr), &sortOrder); err != nil {
+		return []string{}
+	}
+	return sortOrder
+}
+
 func filterPricingByUsableGroups(pricing []model.Pricing, usableGroup map[string]string) []model.Pricing {
 	if len(pricing) == 0 {
 		return pricing
@@ -72,7 +89,21 @@ func GetPricing(c *gin.Context) {
 		"usable_group":       usableGroup,
 		"supported_endpoint": model.GetSupportedEndpointMap(),
 		"auto_groups":        service.GetUserAutoGroup(group),
-		"pricing_version":    "a42d372ccf0b5dd13ecf71203521f9d2",
+		// GetCacheRatioCopy 返回缓存比率设置的副本--LLM Hub
+		"cache_ratio": ratio_setting.GetCacheRatioCopy(),
+		// GetCreateCacheRatioCopy 返回5分钟内缓存创建比率设置的副本--LLM Hub
+		"cache_creation_ratio_5m": ratio_setting.GetCreateCacheRatioCopy(),
+		// GetCreateCacheRatio1hCopy 返回1小时内缓存创建比率设置的副本--LLM Hub
+		"cache_creation_ratio_1h": ratio_setting.GetCreateCacheRatio1hCopy(),
+		// GetImageRatioCopy 返回图片比率设置的副本--LLM Hub
+		"image_ratio": ratio_setting.GetImageRatioCopy(),
+		// GetAudioRatioCopy 返回音频比率设置的副本--LLM Hub
+		"audio_ratio": ratio_setting.GetAudioRatioCopy(),
+		// GetAudioCompletionRatioCopy 返回音频补全比率设置的副本--LLM Hub
+		"audio_completion_ratio": ratio_setting.GetAudioCompletionRatioCopy(),
+		// 模型排序配置--LLM Hub
+		"model_sort_order": getModelSortOrder(),
+		"pricing_version":  "a42d372ccf0b5dd13ecf71203521f9d2",
 	})
 }
 

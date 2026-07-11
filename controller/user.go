@@ -173,8 +173,9 @@ func Register(c *gin.Context) {
 		common.ApiErrorI18n(c, i18n.MsgUserExists)
 		return
 	}
-	affCode := user.AffCode // this code is the inviter's code, not the user's own code
-	inviterId, _ := model.GetUserIdByAffCode(affCode)
+	// affCode := user.AffCode // this code is the inviter's code, not the user's own code
+	// inviterId, _ := model.GetUserIdByAffCode(affCode)
+	inviterId := 0
 	cleanUser := model.User{
 		Username:    user.Username,
 		Password:    user.Password,

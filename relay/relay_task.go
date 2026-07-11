@@ -221,7 +221,7 @@ func RelayTaskSubmit(c *gin.Context, info *relaycommon.RelayInfo) (*TaskSubmitRe
 	if err != nil {
 		return nil, service.TaskErrorWrapper(err, "do_request_failed", http.StatusInternalServerError)
 	}
-	if resp != nil && resp.StatusCode != http.StatusOK {
+	if resp != nil && resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusAccepted {
 		responseBody, _ := io.ReadAll(resp.Body)
 		return nil, service.TaskErrorWrapper(fmt.Errorf("%s", string(responseBody)), "fail_to_fetch_task", resp.StatusCode)
 	}
@@ -539,6 +539,11 @@ func mapTaskStatusToSimple(status model.TaskStatus) string {
 }
 
 func TaskModel2Dto(task *model.Task) *dto.TaskDto {
+	resultURL := task.GetResultURL()
+	// Dynamically rewrite the proxy URL domain to match the current ApiServerAddress.
+	// This ensures old tasks stored with a stale ServerAddress are served correctly.
+	resultURL = rewriteProxyURL(resultURL, task.TaskID)
+
 	return &dto.TaskDto{
 		ID:         task.ID,
 		CreatedAt:  task.CreatedAt,
@@ -552,7 +557,7 @@ func TaskModel2Dto(task *model.Task) *dto.TaskDto {
 		Action:     task.Action,
 		Status:     string(task.Status),
 		FailReason: task.FailReason,
-		ResultURL:  task.GetResultURL(),
+		ResultURL:  resultURL,
 		SubmitTime: task.SubmitTime,
 		StartTime:  task.StartTime,
 		FinishTime: task.FinishTime,
@@ -561,4 +566,15 @@ func TaskModel2Dto(task *model.Task) *dto.TaskDto {
 		Username:   task.Username,
 		Data:       task.Data,
 	}
+}
+
+// rewriteProxyURL replaces the domain in a stored proxy URL with the current ApiServerAddress.
+// e.g. "https://old-domain.com/v1/videos/task_xxx/content" → "https://api.new-domain.com/v1/videos/task_xxx/content"
+// Non-proxy URLs (external provider URLs, empty strings, etc.) are returned unchanged.
+func rewriteProxyURL(storedURL, taskID string) string {
+	suffix := "/v1/videos/" + taskID + "/content"
+	if taskID != "" && strings.HasSuffix(storedURL, suffix) {
+		return taskcommon.BuildProxyURL(taskID)
+	}
+	return storedURL
 }

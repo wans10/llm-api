@@ -4,6 +4,8 @@ import { API, copy, showError, showInfo, showSuccess } from '../../helpers';
 import { Modal } from '@douyinfe/semi-ui';
 import { UserContext } from '../../context/User';
 import { StatusContext } from '../../context/Status';
+// 默认排序配置（用于 API 返回空时的兜底）--LLM Hub
+import { customSortOrder as defaultSortOrder } from '@/hooks/model-pricing/useModelCustomSort.jsx';
 
 export const useModelPricingData = () => {
   const { t } = useTranslation();
@@ -32,6 +34,18 @@ export const useModelPricingData = () => {
   const [usableGroup, setUsableGroup] = useState({});
   const [endpointMap, setEndpointMap] = useState({});
   const [autoGroups, setAutoGroups] = useState([]);
+  // React状态钩子，用于管理缓存比率数据--LLM Hub
+  const [cacheRatio, setCacheRatio] = useState({});
+  // React状态钩子，用于管理5分钟缓存创建比率数据--LLM Hub
+  const [cacheCreationRatio5m, setCacheCreationRatio5m] = useState({});
+  // React状态钩子，用于管理1小时缓存创建比率数据--LLM Hub
+  const [cacheCreationRatio1h, setCacheCreationRatio1h] = useState({});
+  // React状态钩子，用于管理镜像比率数据--LLM Hub
+  const [imageRatio, setImageRatio] = useState({});
+  // React状态钩子，用于管理音频比率数据--LLM Hub
+  const [audioRatio, setAudioRatio] = useState({});
+  // React状态钩子，用于管理音频补全比率数据--LLM Hub
+  const [audioCompletionRatio, setAudioCompletionRatio] = useState({});
 
   const [statusState] = useContext(StatusContext);
   const [userState] = useContext(UserContext);
@@ -159,21 +173,28 @@ export const useModelPricingData = () => {
     [selectedRowKeys],
   );
 
-  const displayPrice = (usdPrice) => {
+  const displayPrice = (usdPrice, precision = 3) => {
     let priceInUSD = usdPrice;
     if (showWithRecharge) {
       priceInUSD = (usdPrice * priceRate) / usdExchangeRate;
     }
 
+    // Fix float precision rounding before toFixed
+    const fixFloat = (num) => Math.round(num * Math.pow(10, 8)) / Math.pow(10, 8);
+
     if (currency === 'CNY') {
-      return `¥${(priceInUSD * usdExchangeRate).toFixed(3)}`;
+      return `¥${fixFloat(priceInUSD * usdExchangeRate).toFixed(precision)}`;
     } else if (currency === 'CUSTOM') {
-      return `${customCurrencySymbol}${(priceInUSD * customExchangeRate).toFixed(3)}`;
+      return `${customCurrencySymbol}${fixFloat(priceInUSD * customExchangeRate).toFixed(precision)}`;
     }
-    return `$${priceInUSD.toFixed(3)}`;
+    return `$${fixFloat(priceInUSD).toFixed(precision)}`;
   };
 
-  const setModelsFormat = (models, groupRatio, vendorMap) => {
+  // const setModelsFormat = (models, groupRatio, vendorMap) => {
+  // sortOrder 参数从 API 动态获取，空数组时使用默认排序--LLM Hub
+  const setModelsFormat = (models, groupRatio, vendorMap, sortOrder = []) => {
+    // 如果 API 返回空数组，使用默认排序配置
+    const customSortOrder = sortOrder.length > 0 ? sortOrder : defaultSortOrder;
     for (let i = 0; i < models.length; i++) {
       const m = models[i];
       m.key = m.model_name;
@@ -191,6 +212,26 @@ export const useModelPricingData = () => {
     });
 
     models.sort((a, b) => {
+      // 自定义排序逻辑--LLM Hub
+      const aIndex = customSortOrder.indexOf(a.model_name);
+      const bIndex = customSortOrder.indexOf(b.model_name);
+
+      // 如果两个模型都在自定义列表中，按列表顺序排序--LLM Hub
+      if (aIndex !== -1 && bIndex !== -1) {
+        return aIndex - bIndex;
+      }
+
+      // 如果只有 a 在自定义列表中，a 排在前面--LLM Hub
+      if (aIndex !== -1) {
+        return -1;
+      }
+
+      // 如果只有 b 在自定义列表中，b 排在前面--LLM Hub
+      if (bIndex !== -1) {
+        return 1;
+      }
+
+      // 都不在自定义列表中，保持原有的 gpt 优先逻辑--LLM Hub
       if (a.model_name.startsWith('gpt') && !b.model_name.startsWith('gpt')) {
         return -1;
       } else if (
@@ -219,6 +260,20 @@ export const useModelPricingData = () => {
       usable_group,
       supported_endpoint,
       auto_groups,
+      // 缓存命中率--LLM Hub
+      cache_ratio,
+      // 5分钟缓存创建比率--LLM Hub
+      cache_creation_ratio_5m,
+      // 1小时缓存创建比率--LLM Hub
+      cache_creation_ratio_1h,
+      // 图片缓存比率--LLM Hub
+      image_ratio,
+      // 音频比率--LLM Hub
+      audio_ratio,
+      // 音频补全比率--LLM Hub
+      audio_completion_ratio,
+      // 模型排序配置--LLM Hub
+      model_sort_order,
     } = res.data;
     if (success) {
       setGroupRatio(group_ratio);
@@ -234,7 +289,20 @@ export const useModelPricingData = () => {
       setVendorsMap(vendorMap);
       setEndpointMap(supported_endpoint || {});
       setAutoGroups(auto_groups || []);
-      setModelsFormat(data, group_ratio, vendorMap);
+      // 设置缓存比率配置--LLM Hub
+      setCacheRatio(cache_ratio || {});
+      // 设置5分钟缓存创建比率配置--LLM Hub
+      setCacheCreationRatio5m(cache_creation_ratio_5m || {});
+      // 设置1小时缓存创建比率配置--LLM Hub
+      setCacheCreationRatio1h(cache_creation_ratio_1h || {});
+      // 设置图片比率配置--LLM Hub
+      setImageRatio(image_ratio || {});
+      // 设置音频比率配置--LLM Hub
+      setAudioRatio(audio_ratio || {});
+      // 设置音频补全比率配置--LLM Hub
+      setAudioCompletionRatio(audio_completion_ratio || {});
+      // 设置模型格式化数据，传入排序配置--LLM Hub
+      setModelsFormat(data, group_ratio, vendorMap, model_sort_order || []);
     } else {
       showError(message);
     }
@@ -355,6 +423,18 @@ export const useModelPricingData = () => {
     usableGroup,
     endpointMap,
     autoGroups,
+    // 缓存比率配置项--LLM Hub
+    cacheRatio,
+    // 5分钟缓存创建比率配置项--LLM Hub
+    cacheCreationRatio5m,
+    // 1小时缓存创建比率配置项--LLM Hub
+    cacheCreationRatio1h,
+    // 图像比率配置项--LLM Hub
+    imageRatio,
+    // 音频比率配置项--LLM Hub
+    audioRatio,
+    // 音频补全比率配置项--LLM Hub
+    audioCompletionRatio,
 
     // 计算属性
     priceRate,

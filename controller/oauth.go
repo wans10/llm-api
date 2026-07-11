@@ -23,10 +23,10 @@ func providerParams(name string) map[string]any {
 func GenerateOAuthCode(c *gin.Context) {
 	session := sessions.Default(c)
 	state := common.GetRandomString(12)
-	affCode := c.Query("aff")
-	if affCode != "" {
-		session.Set("aff", affCode)
-	}
+	// affCode := c.Query("aff")
+	// if affCode != "" {
+	// 	session.Set("aff", affCode)
+	// }
 	session.Set("oauth_state", state)
 	err := session.Save()
 	if err != nil {
@@ -263,11 +263,12 @@ func findOrCreateOAuthUser(c *gin.Context, provider oauth.Provider, oauthUser *o
 	user.Status = common.UserStatusEnabled
 
 	// Handle affiliate code
-	affCode := session.Get("aff")
+	// affCode := session.Get("aff")
+	// inviterId := 0
+	// if affCode != nil {
+	// 	inviterId, _ = model.GetUserIdByAffCode(affCode.(string))
+	// }
 	inviterId := 0
-	if affCode != nil {
-		inviterId, _ = model.GetUserIdByAffCode(affCode.(string))
-	}
 
 	// Use transaction to ensure user creation and OAuth binding are atomic
 	if genericProvider, ok := provider.(*oauth.GenericOAuthProvider); ok {
