@@ -31,7 +31,7 @@ func TestConvertToAliRequestWan27I2VBuildsMediaFromImage(t *testing.T) {
 	require.Equal(t, "wan2.7-i2v", aliReq.Model)
 	require.Equal(t, "720P", aliReq.Parameters.Resolution)
 	require.Equal(t, 10, aliReq.Parameters.Duration)
-	require.Equal(t, []AliMediaItem{
+	require.Equal(t, []AliVideoMedia{
 		{Type: "first_frame", URL: "https://example.com/first.png"},
 	}, aliReq.Input.Media)
 	require.Empty(t, aliReq.Input.ImgURL)
@@ -56,7 +56,7 @@ func TestConvertToAliRequestWan27I2VBuildsFirstAndLastFrameFromImages(t *testing
 	aliReq, err := adaptor.convertToAliRequest(testRelayInfo(), req)
 
 	require.NoError(t, err)
-	require.Equal(t, []AliMediaItem{
+	require.Equal(t, []AliVideoMedia{
 		{Type: "first_frame", URL: "https://example.com/first.png"},
 		{Type: "last_frame", URL: "https://example.com/last.png"},
 	}, aliReq.Input.Media)
@@ -75,7 +75,7 @@ func TestConvertToAliRequestWan27I2VPrefersImageBeforeImagesAndInputReference(t 
 	aliReq, err := adaptor.convertToAliRequest(testRelayInfo(), req)
 
 	require.NoError(t, err)
-	require.Equal(t, []AliMediaItem{
+	require.Equal(t, []AliVideoMedia{
 		{Type: "first_frame", URL: "https://example.com/direct.png"},
 		{Type: "last_frame", URL: "https://example.com/images-last.png"},
 	}, aliReq.Input.Media)
@@ -98,7 +98,7 @@ func TestConvertToAliRequestWan27I2VFallsBackToFirstNonEmptyImage(t *testing.T) 
 	aliReq, err := adaptor.convertToAliRequest(testRelayInfo(), req)
 
 	require.NoError(t, err)
-	require.Equal(t, []AliMediaItem{
+	require.Equal(t, []AliVideoMedia{
 		{Type: "first_frame", URL: "https://example.com/first.png"},
 		{Type: "last_frame", URL: "https://example.com/last.png"},
 	}, aliReq.Input.Media)
@@ -127,7 +127,7 @@ func TestConvertToAliRequestWan27I2VKeepsExplicitMetadataMedia(t *testing.T) {
 	aliReq, err := adaptor.convertToAliRequest(testRelayInfo(), req)
 
 	require.NoError(t, err)
-	require.Equal(t, []AliMediaItem{
+	require.Equal(t, []AliVideoMedia{
 		{Type: "first_clip", URL: "https://example.com/input.mp4"},
 	}, aliReq.Input.Media)
 	require.Empty(t, aliReq.Input.ImgURL)
@@ -182,7 +182,7 @@ func TestConvertToAliRequestWan27I2VWithOnlyInputReference(t *testing.T) {
 	aliReq, err := adaptor.convertToAliRequest(testRelayInfo(), req)
 
 	require.NoError(t, err)
-	require.Equal(t, []AliMediaItem{
+	require.Equal(t, []AliVideoMedia{
 		{Type: "first_frame", URL: "https://example.com/input-reference.png"},
 	}, aliReq.Input.Media)
 	require.Empty(t, aliReq.Input.ImgURL)

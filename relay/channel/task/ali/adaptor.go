@@ -33,22 +33,22 @@ type AliVideoRequest struct {
 	Parameters *AliVideoParameters `json:"parameters,omitempty"`
 }
 
-// AliMediaItem wan2.7+新版协议的媒体输入项
-type AliMediaItem struct {
+// AliVideoMedia describes Wan2.7 image-to-video media inputs.
+type AliVideoMedia struct {
 	Type string `json:"type"`          // 媒体类型: "first_frame", "last_frame", "driving_audio", "first_clip"
 	URL  string `json:"url,omitempty"` // 媒体URL
 }
 
 // AliVideoInput 视频输入参数
 type AliVideoInput struct {
-	Prompt         string         `json:"prompt,omitempty"`          // 文本提示词
-	ImgURL         string         `json:"img_url,omitempty"`         // 首帧图像URL或Base64（图生视频，wan2.6及以下）
-	Media          []AliMediaItem `json:"media,omitempty"`           // 媒体数组（wan2.7+专用）
-	FirstFrameURL  string         `json:"first_frame_url,omitempty"` // 首帧图片URL（首尾帧生视频）
-	LastFrameURL   string         `json:"last_frame_url,omitempty"`  // 尾帧图片URL（首尾帧生视频）
-	AudioURL       string         `json:"audio_url,omitempty"`       // 音频URL（wan2.5支持）
-	NegativePrompt string         `json:"negative_prompt,omitempty"` // 反向提示词
-	Template       string         `json:"template,omitempty"`        // 视频特效模板
+	Prompt         string           `json:"prompt,omitempty"`          // 文本提示词
+	ImgURL         string           `json:"img_url,omitempty"`         // 首帧图像URL或Base64（图生视频，wan2.6及以下）
+	Media          []AliVideoMedia  `json:"media,omitempty"`           // 媒体数组（wan2.7+专用）
+	FirstFrameURL  string           `json:"first_frame_url,omitempty"` // 首帧图片URL（首尾帧生视频）
+	LastFrameURL   string           `json:"last_frame_url,omitempty"`  // 尾帧图片URL（首尾帧生视频）
+	AudioURL       string           `json:"audio_url,omitempty"`       // 音频URL（wan2.5支持）
+	NegativePrompt string           `json:"negative_prompt,omitempty"` // 反向提示词
+	Template       string           `json:"template,omitempty"`        // 视频特效模板
 }
 
 // AliVideoParameters 视频参数
@@ -100,7 +100,7 @@ type AliMetadata struct {
 	ImgURL         string          `json:"img_url,omitempty"`         // 图片URL（图生视频）
 	FirstFrameURL  string          `json:"first_frame_url,omitempty"` // 首帧图片URL（首尾帧生视频）
 	LastFrameURL   string          `json:"last_frame_url,omitempty"`  // 尾帧图片URL（首尾帧生视频）
-	Media          []AliMediaItem  `json:"media,omitempty"`           // 媒体列表（wan2.7-i2v新协议）
+	Media          []AliVideoMedia  `json:"media,omitempty"`           // 媒体列表（wan2.7-i2v新协议）
 	NegativePrompt string          `json:"negative_prompt,omitempty"` // 反向提示词
 	Template       string          `json:"template,omitempty"`        // 视频特效模板
 
@@ -322,19 +322,19 @@ func normalizeWan27I2VInput(aliReq *AliVideoRequest, req relaycommon.TaskSubmitR
 		audioURL := aliReq.Input.AudioURL
 
 		if firstFrameURL != "" {
-			aliReq.Input.Media = append(aliReq.Input.Media, AliMediaItem{
+			aliReq.Input.Media = append(aliReq.Input.Media, AliVideoMedia{
 				Type: "first_frame",
 				URL:  firstFrameURL,
 			})
 		}
 		if lastFrameURL != "" {
-			aliReq.Input.Media = append(aliReq.Input.Media, AliMediaItem{
+			aliReq.Input.Media = append(aliReq.Input.Media, AliVideoMedia{
 				Type: "last_frame",
 				URL:  lastFrameURL,
 			})
 		}
 		if audioURL != "" {
-			aliReq.Input.Media = append(aliReq.Input.Media, AliMediaItem{
+			aliReq.Input.Media = append(aliReq.Input.Media, AliVideoMedia{
 				Type: "driving_audio",
 				URL:  audioURL,
 			})
