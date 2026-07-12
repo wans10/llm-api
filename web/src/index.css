@@ -205,14 +205,16 @@ code {
 /* ==================== 布局相关样式 ==================== */
 .semi-layout,
 .semi-layout-content,
-.semi-sider {
+.semi-layout-sider,
+.semi-layout-sider-children {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
 
 .semi-layout::-webkit-scrollbar,
 .semi-layout-content::-webkit-scrollbar,
-.semi-sider::-webkit-scrollbar {
+.semi-layout-sider::-webkit-scrollbar,
+.semi-layout-sider-children::-webkit-scrollbar {
   display: none;
 }
 
