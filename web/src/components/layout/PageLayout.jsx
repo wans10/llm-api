@@ -186,7 +186,7 @@ const PageLayout = () => {
             minHeight: 0,
           }}
         >
-          <ClassicFrontendDeprecationBanner />
+          {/* <ClassicFrontendDeprecationBanner /> */}
           <Content
             className={isFixedLayout ? undefined : 'public-page-content'}
             style={{
