@@ -192,7 +192,10 @@ export const getPricingTableColumns = ({
     ),
     dataIndex: 'model_ratio',
     render: (text, record, index) => {
-      const completionRatio = record.completion_ratio != null ? parseFloat(record.completion_ratio.toFixed(3)) : 0;
+      const completionRatio =
+        record.completion_ratio != null
+          ? parseFloat(record.completion_ratio.toFixed(3))
+          : 0;
       const priceData = getPriceData(record);
 
       return (
@@ -233,21 +236,30 @@ export const getPricingTableColumns = ({
       }
 
       // 分段定价显示--LLM Hub
-      if (priceData.isPerToken && priceData.useSegmentedPricing && priceData.segmentedPrices) {
+      if (
+        priceData.isPerToken &&
+        priceData.useSegmentedPricing &&
+        priceData.segmentedPrices
+      ) {
         return (
           <div className='space-y-2'>
             {priceData.segmentedPrices.map((segment, idx) => {
               const description = formatSegmentRuleDescription(segment.rule, t);
               return (
-                <div key={idx} className='border-b border-gray-200 pb-2 last:border-b-0 last:pb-0'>
+                <div
+                  key={idx}
+                  className='border-b border-gray-200 pb-2 last:border-b-0 last:pb-0'
+                >
                   <div className='text-xs text-gray-500 mb-1'>
                     {description}
                   </div>
                   <div className='text-gray-700'>
-                    {t('输入')} {segment.inputPrice} / 1{segment.unitLabel} tokens
+                    {t('输入')} {segment.inputPrice} / 1{segment.unitLabel}{' '}
+                    tokens
                   </div>
                   <div className='text-gray-700'>
-                    {t('输出')} {segment.completionPrice} / 1{segment.unitLabel} tokens
+                    {t('输出')} {segment.completionPrice} / 1{segment.unitLabel}{' '}
+                    tokens
                   </div>
                 </div>
               );

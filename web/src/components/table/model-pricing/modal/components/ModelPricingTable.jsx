@@ -52,8 +52,6 @@ const ModelPricingTable = ({
   const hasAudioCompletionRatio =
     (audioCompletionRatio[modelData?.model_name] || 0) > 0;
 
-
-
   const renderGroupPriceTable = () => {
     // 仅展示模型可用的分组：模型 enable_groups 与用户可用分组的交集
 
@@ -99,7 +97,11 @@ const ModelPricingTable = ({
       let audioInputPrice = '-';
       let audioCompletionPrice = '-';
 
-      if (modelData?.quota_type === 0 && priceData.inputPrice && typeof priceData.inputPrice === 'string') {
+      if (
+        modelData?.quota_type === 0 &&
+        priceData.inputPrice &&
+        typeof priceData.inputPrice === 'string'
+      ) {
         const inputPriceNum = parseFloat(
           priceData.inputPrice.replace(/[^0-9.]/g, ''),
         );
@@ -138,9 +140,14 @@ const ModelPricingTable = ({
               : modelData?.quota_type === 1
                 ? t('按次计费')
                 : '-',
-        inputPrice: (modelData?.quota_type === 0 && modelData?.billing_mode !== 'tiered_expr') ? priceData.inputPrice : '-',
+        inputPrice:
+          modelData?.quota_type === 0 &&
+          modelData?.billing_mode !== 'tiered_expr'
+            ? priceData.inputPrice
+            : '-',
         outputPrice:
-          (modelData?.quota_type === 0 && modelData?.billing_mode !== 'tiered_expr')
+          modelData?.quota_type === 0 &&
+          modelData?.billing_mode !== 'tiered_expr'
             ? priceData.completionPrice || priceData.outputPrice
             : '-',
         // 从缓存中读取价格信息--LLM Hub
@@ -156,8 +163,10 @@ const ModelPricingTable = ({
         // 音频补全价格
         audioCompletionPrice: audioCompletionPrice,
         fixedPrice: modelData?.quota_type === 1 ? priceData.price : '-',
-        resolutionPrices: modelData?.quota_type === 1 ? priceData.resolutionPrices : [],
-        isVideoModel: modelData?.quota_type === 1 ? priceData.isVideoModel : false,
+        resolutionPrices:
+          modelData?.quota_type === 1 ? priceData.resolutionPrices : [],
+        isVideoModel:
+          modelData?.quota_type === 1 ? priceData.isVideoModel : false,
       };
     });
 
@@ -196,7 +205,10 @@ const ModelPricingTable = ({
       },
     });*/
 
-    if (modelData?.quota_type === 0 && modelData?.billing_mode !== 'tiered_expr') {
+    if (
+      modelData?.quota_type === 0 &&
+      modelData?.billing_mode !== 'tiered_expr'
+    ) {
       // 按量计费
       columns.push(
         {
@@ -337,8 +349,12 @@ const ModelPricingTable = ({
               <div className='flex flex-col gap-1'>
                 {record.resolutionPrices.map((rp, idx) => (
                   <div key={idx} className='flex items-center gap-1'>
-                    <div className='font-semibold text-orange-600'>{rp.resolution}:</div>
-                    <div className='font-semibold text-orange-600'>{rp.price}</div>
+                    <div className='font-semibold text-orange-600'>
+                      {rp.resolution}:
+                    </div>
+                    <div className='font-semibold text-orange-600'>
+                      {rp.price}
+                    </div>
                     <div className='text-xs text-gray-500'>/ {t(rp.unit)}</div>
                   </div>
                 ))}
@@ -348,7 +364,9 @@ const ModelPricingTable = ({
           return (
             <>
               <div className='font-semibold text-orange-600'>{text}</div>
-              <div className='text-xs text-gray-500'>/ {record.isVideoModel ? t('秒') : t('次')}</div>
+              <div className='text-xs text-gray-500'>
+                / {record.isVideoModel ? t('秒') : t('次')}
+              </div>
             </>
           );
         },

@@ -221,18 +221,7 @@ func SetApiRouter(router *gin.Engine) {
 			performanceRoute.GET("/logs", controller.GetLogFiles)
 			performanceRoute.DELETE("/logs", controller.CleanupLogFiles)
 		}
-		// 设置分段比率路由组及其处理函数--LLM Hub
-		// 行129-140
-		segmentedRatioRoute := apiRouter.Group("/segmented_ratio")
-		segmentedRatioRoute.Use(middleware.RootAuth())
-		{
-			segmentedRatioRoute.GET("/", controller.GetAllSegmentedRatios)
-			segmentedRatioRoute.GET("/export", controller.ExportSegmentedRatios)
-			segmentedRatioRoute.POST("/import", controller.ImportSegmentedRatios)
-			segmentedRatioRoute.GET("/:model_name", controller.GetSegmentedRatio)
-			segmentedRatioRoute.POST("/", controller.CreateOrUpdateSegmentedRatio)
-			segmentedRatioRoute.DELETE("/:model_name", controller.DeleteSegmentedRatio)
-		}
+
 		ratioSyncRoute := apiRouter.Group("/ratio_sync")
 		ratioSyncRoute.Use(middleware.RootAuth())
 		{

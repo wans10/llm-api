@@ -18,7 +18,9 @@ const ModelBasicInfo = ({ modelData, vendorsMap = {}, t }) => {
     }
 
     if (desc && typeof desc === 'string') {
-      desc = desc.replace(/[\s,，;；]*([^:,\s]+):\$?([\d.]+)\/(秒|次)/ig, '').trim();
+      desc = desc
+        .replace(/[\s,，;；]*([^:,\s]+):\$?([\d.]+)\/(秒|次)/gi, '')
+        .trim();
       desc = desc.replace(/^[,，;；\s]+|[,，;；\s]+$/g, '');
     }
 

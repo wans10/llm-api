@@ -437,13 +437,13 @@ const SubscriptionPlansCard = ({
                             // <Tooltip
                             //   content={`${t('原生额度')}：${usedAmount}/${totalAmount} · ${t('剩余')} ${remainAmount}`}
                             // >
-                              <span>
-                                {renderQuota(usedAmount)}/
-                                {renderQuota(totalAmount)} · {t('剩余')}{' '}
-                                {renderQuota(remainAmount)}
-                              </span>
-                            // </Tooltip>
+                            <span>
+                              {renderQuota(usedAmount)}/
+                              {renderQuota(totalAmount)} · {t('剩余')}{' '}
+                              {renderQuota(remainAmount)}
+                            </span>
                           ) : (
+                            // </Tooltip>
                             t('不限')
                           )}
                           {totalAmount > 0 && (

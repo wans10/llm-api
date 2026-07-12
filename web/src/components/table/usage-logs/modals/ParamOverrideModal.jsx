@@ -1,11 +1,5 @@
 import React, { useMemo } from 'react';
-import {
-  Modal,
-  Button,
-  Empty,
-  Divider,
-  Typography,
-} from '@douyinfe/semi-ui';
+import { Modal, Button, Empty, Divider, Typography } from '@douyinfe/semi-ui';
 import { IconCopy } from '@douyinfe/semi-icons';
 import { copy, showError, showSuccess } from '../../../../helpers';
 

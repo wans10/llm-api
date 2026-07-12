@@ -1,5 +1,9 @@
 import { Toast, Pagination } from '@douyinfe/semi-ui';
-import { toastConstants, BILLING_PRICING_VARS, BILLING_VAR_REGEX } from '../constants';
+import {
+  toastConstants,
+  BILLING_PRICING_VARS,
+  BILLING_VAR_REGEX,
+} from '../constants';
 import React from 'react';
 import { toast } from 'react-toastify';
 import {
@@ -41,9 +45,9 @@ export function getLogo() {
 
 // 设置 favicon--LLM Hub
 export function getFavicon() {
-    let favicon = localStorage.getItem('favicon');
-    if (!favicon) return '/favicon.png';
-    return favicon;
+  let favicon = localStorage.getItem('favicon');
+  if (!favicon) return '/favicon.png';
+  return favicon;
 }
 
 export function getUserIdFromLocalStorage() {
@@ -240,7 +244,9 @@ export function timestamp2string1(
       nextDay = '0' + nextDay;
     }
     // 周视图结束日期也仅在跨年时显示年份
-    let nextStr = showYear ? nextWeekYear + '-' + nextMonth + '-' + nextDay : nextMonth + '-' + nextDay;
+    let nextStr = showYear
+      ? nextWeekYear + '-' + nextMonth + '-' + nextDay
+      : nextMonth + '-' + nextDay;
     str += ' - ' + nextStr;
   }
   return str;
@@ -642,12 +648,10 @@ export const formatSegmentRuleDescription = (rule, t) => {
   return parts.join(' ');
 };
 
-
-
 export const isVideoModel = (modelName, tags, description) => {
   if (!modelName) return false;
   const lowerName = modelName.toLowerCase();
-  
+
   if (tags && typeof tags === 'string') {
     const lowerTags = tags.toLowerCase();
     if (lowerTags.includes('视频生成') || lowerTags.includes('video')) {
@@ -663,14 +667,26 @@ export const isVideoModel = (modelName, tags, description) => {
   }
 
   const videoPrefixes = [
-    'sora', 'veo', 'luma', 'runway', 'pika', 'kling', 'minimax-video', 'hunyuan-video', 'cogvideox'
+    'sora',
+    'veo',
+    'luma',
+    'runway',
+    'pika',
+    'kling',
+    'minimax-video',
+    'hunyuan-video',
+    'cogvideox',
   ];
-  if (videoPrefixes.some(prefix => lowerName.startsWith(prefix) || lowerName.includes(prefix))) {
+  if (
+    videoPrefixes.some(
+      (prefix) => lowerName.startsWith(prefix) || lowerName.includes(prefix),
+    )
+  ) {
     return true;
   }
-  
+
   if (lowerName.includes('-video-')) return true;
-  
+
   return false;
 };
 
@@ -724,8 +740,6 @@ export const calculateModelPrice = ({
 
   // 3. 根据计费类型计算价格
   if (record.quota_type === 0) {
-
-
     // 按量计费
     const isTokensDisplay = quotaDisplayType === 'TOKENS';
     const inputRatioPriceUSD = record.model_ratio * 2 * usedGroupRatio;
@@ -794,7 +808,9 @@ export const calculateModelPrice = ({
         ? formatTokenPrice(inputRatioPriceUSD * Number(record.cache_ratio))
         : null,
       createCachePrice: hasRatioValue(record.create_cache_ratio)
-        ? formatTokenPrice(inputRatioPriceUSD * Number(record.create_cache_ratio))
+        ? formatTokenPrice(
+            inputRatioPriceUSD * Number(record.create_cache_ratio),
+          )
         : null,
       imagePrice: hasRatioValue(record.image_ratio)
         ? formatTokenPrice(inputRatioPriceUSD * Number(record.image_ratio))
@@ -827,19 +843,19 @@ export const calculateModelPrice = ({
     const extractPrices = (text) => {
       if (!text || typeof text !== 'string') return;
       const tokens = text.split(/[\s,，;；\n]+/).filter(Boolean);
-      tokens.forEach(tg => {
+      tokens.forEach((tg) => {
         const match = tg.match(/^([^:]+):\$?([\d.]+)\/(秒|次)$/i);
         if (match) {
           const resName = match[1].trim();
           const basePriceUSD = parseFloat(match[2]);
           const resPriceUSD = basePriceUSD * usedGroupRatio;
           const resDisplayVal = displayPrice(resPriceUSD, precision);
-          
-          if (!resolutionPrices.find(rp => rp.resolution === resName)) {
+
+          if (!resolutionPrices.find((rp) => rp.resolution === resName)) {
             resolutionPrices.push({
               resolution: resName,
               price: resDisplayVal,
-              unit: match[3]
+              unit: match[3],
             });
           }
         }
@@ -849,7 +865,11 @@ export const calculateModelPrice = ({
     extractPrices(record.tags);
     extractPrices(record.description);
 
-    const isVideo = isVideoModel(record.model_name, record.tags, record.description);
+    const isVideo = isVideoModel(
+      record.model_name,
+      record.tags,
+      record.description,
+    );
 
     return {
       price: displayVal,
@@ -858,7 +878,7 @@ export const calculateModelPrice = ({
       usedGroup,
       usedGroupRatio,
       isVideoModel: isVideo,
-      resolutionPrices: resolutionPrices
+      resolutionPrices: resolutionPrices,
     };
   }
 
@@ -872,11 +892,7 @@ export const calculateModelPrice = ({
   };
 };
 
-export const getModelPriceItems = (
-  priceData,
-  t,
-  quotaDisplayType = 'USD',
-) => {
+export const getModelPriceItems = (priceData, t, quotaDisplayType = 'USD') => {
   if (priceData.isDynamicPricing) {
     return [
       {
@@ -984,7 +1000,10 @@ export const getModelPriceItems = (
         value: priceData.audioOutputPrice,
         suffix: unitSuffix,
       },
-    ].filter((item) => item.value !== null && item.value !== undefined && item.value !== '');
+    ].filter(
+      (item) =>
+        item.value !== null && item.value !== undefined && item.value !== '',
+    );
   }
 
   return [
@@ -994,12 +1013,18 @@ export const getModelPriceItems = (
       value: priceData.price,
       suffix: ` / ${priceData.isVideoModel ? t('秒') : t('次')}`,
     },
-  ].filter((item) => item.value !== null && item.value !== undefined && item.value !== '');
+  ].filter(
+    (item) =>
+      item.value !== null && item.value !== undefined && item.value !== '',
+  );
 };
 
 // 格式化动态计费摘要（用于卡片视图，与 formatPriceInfo 风格统一）
 export const formatDynamicPriceSummary = (billingExpr, t, groupRatio = 1) => {
-  if (!billingExpr) return <span style={{ color: 'var(--semi-color-text-1)' }}>{t('动态计费')}</span>;
+  if (!billingExpr)
+    return (
+      <span style={{ color: 'var(--semi-color-text-1)' }}>{t('动态计费')}</span>
+    );
 
   const quotaDisplayType = localStorage.getItem('quota_display_type') || 'USD';
   let symbol = '$';
@@ -1030,7 +1055,9 @@ export const formatDynamicPriceSummary = (billingExpr, t, groupRatio = 1) => {
 
   const varLabels = BILLING_PRICING_VARS.map((v) => [v.key, v.label]);
 
-  const hasTimeCondition = /\b(?:hour|minute|weekday|month|day)\(/.test(exprBody);
+  const hasTimeCondition = /\b(?:hour|minute|weekday|month|day)\(/.test(
+    exprBody,
+  );
   const hasRequestCondition = /\b(?:param|header)\(/.test(exprBody);
 
   const tags = [];
@@ -1055,35 +1082,35 @@ export const formatDynamicPriceSummary = (billingExpr, t, groupRatio = 1) => {
         </>
       )}
       {(tierCount > 1 || hasTimeCondition || hasRequestCondition) && (
-      <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-        <span
-          style={{
-            display: 'inline-block',
-            padding: '1px 6px',
-            borderRadius: 4,
-            fontSize: 11,
-            background: 'var(--semi-color-warning-light-default)',
-            color: 'var(--semi-color-warning)',
-          }}
-        >
-          {t('动态计费')}
-        </span>
-        {tags.map((tag) => (
+        <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           <span
-            key={tag}
             style={{
               display: 'inline-block',
               padding: '1px 6px',
               borderRadius: 4,
               fontSize: 11,
-              background: 'var(--semi-color-fill-1)',
-              color: 'var(--semi-color-text-2)',
+              background: 'var(--semi-color-warning-light-default)',
+              color: 'var(--semi-color-warning)',
             }}
           >
-            {tag}
+            {t('动态计费')}
           </span>
-        ))}
-      </span>
+          {tags.map((tag) => (
+            <span
+              key={tag}
+              style={{
+                display: 'inline-block',
+                padding: '1px 6px',
+                borderRadius: 4,
+                fontSize: 11,
+                background: 'var(--semi-color-fill-1)',
+                color: 'var(--semi-color-text-2)',
+              }}
+            >
+              {tag}
+            </span>
+          ))}
+        </span>
       )}
     </>
   );
@@ -1092,14 +1119,25 @@ export const formatDynamicPriceSummary = (billingExpr, t, groupRatio = 1) => {
 // 格式化价格信息（用于卡片视图）
 export const formatPriceInfo = (priceData, t, quotaDisplayType = 'USD') => {
   // 分段定价显示--LLM Hub
-  if (priceData.isPerToken && priceData.useSegmentedPricing && priceData.segmentedPrices) {
+  if (
+    priceData.isPerToken &&
+    priceData.useSegmentedPricing &&
+    priceData.segmentedPrices
+  ) {
     // 对于卡片视图，只显示第一条规则的价格，点击后可以看详情
     const firstSegment = priceData.segmentedPrices[0];
     if (firstSegment) {
       const description = formatSegmentRuleDescription(firstSegment.rule, t);
       return (
         <>
-          <span style={{ color: 'var(--semi-color-text-2)', fontSize: '11px', display: 'block', marginBottom: '2px' }}>
+          <span
+            style={{
+              color: 'var(--semi-color-text-2)',
+              fontSize: '11px',
+              display: 'block',
+              marginBottom: '2px',
+            }}
+          >
             {description}
           </span>
           <span style={{ color: 'var(--semi-color-text-1)' }}>
@@ -1109,7 +1147,9 @@ export const formatPriceInfo = (priceData, t, quotaDisplayType = 'USD') => {
             {t('输出')} {firstSegment.completionPrice}/{firstSegment.unitLabel}
           </span>
           {priceData.segmentedPrices.length > 1 && (
-            <span style={{ color: 'var(--semi-color-text-2)', fontSize: '11px' }}>
+            <span
+              style={{ color: 'var(--semi-color-text-2)', fontSize: '11px' }}
+            >
               (+{priceData.segmentedPrices.length - 1} {t('个规则')})
             </span>
           )}
@@ -1119,12 +1159,24 @@ export const formatPriceInfo = (priceData, t, quotaDisplayType = 'USD') => {
   }
 
   // 分辨率定价显示
-  if (!priceData.isPerToken && priceData.resolutionPrices && priceData.resolutionPrices.length > 0) {
+  if (
+    !priceData.isPerToken &&
+    priceData.resolutionPrices &&
+    priceData.resolutionPrices.length > 0
+  ) {
     const firstRp = priceData.resolutionPrices[0];
     return (
       <>
-        <span style={{ color: 'var(--semi-color-text-1)', display: 'block', fontSize: '12px', marginBottom: '2px' }}>
-          <span style={{fontWeight: 600}}>{firstRp.price}</span> / {t(firstRp.unit)} {t('起')}
+        <span
+          style={{
+            color: 'var(--semi-color-text-1)',
+            display: 'block',
+            fontSize: '12px',
+            marginBottom: '2px',
+          }}
+        >
+          <span style={{ fontWeight: 600 }}>{firstRp.price}</span> /{' '}
+          {t(firstRp.unit)} {t('起')}
         </span>
         {priceData.resolutionPrices.length > 1 && (
           <span style={{ color: 'var(--semi-color-text-2)', fontSize: '11px' }}>

@@ -180,7 +180,8 @@ export const useModelPricingData = () => {
     }
 
     // Fix float precision rounding before toFixed
-    const fixFloat = (num) => Math.round(num * Math.pow(10, 8)) / Math.pow(10, 8);
+    const fixFloat = (num) =>
+      Math.round(num * Math.pow(10, 8)) / Math.pow(10, 8);
 
     if (currency === 'CNY') {
       return `¥${fixFloat(priceInUSD * usdExchangeRate).toFixed(precision)}`;

@@ -1,17 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
-import {
-  Button,
-  Form,
-  Spin,
-  Typography,
-  Banner,
-} from '@douyinfe/semi-ui';
-import {
-  API,
-  showError,
-  showSuccess,
-  showWarning,
-} from '../../../helpers';
+import { Button, Form, Spin, Typography, Banner } from '@douyinfe/semi-ui';
+import { API, showError, showSuccess, showWarning } from '../../../helpers';
 import { useTranslation } from 'react-i18next';
 
 /**
@@ -193,7 +182,7 @@ export default function SettingsModelSort(props) {
         >
           <Form.Section text={t('价格页面模型排序')}>
             <Banner
-              type="info"
+              type='info'
               description={t(
                 '配置模型在价格页面的显示顺序。留空则使用默认排序。格式为 JSON 数组，支持 // 注释。保存时注释会被自动移除。',
               )}
@@ -208,17 +197,19 @@ export default function SettingsModelSort(props) {
               showClear
               rules={[{ validator: (rule, value) => validateJSON(value) }]}
             />
-            <Typography.Text type="tertiary" size="small">
-              {t('提示：数组中的模型名称将按顺序优先显示，不在数组中的模型按默认规则排序。')}
+            <Typography.Text type='tertiary' size='small'>
+              {t(
+                '提示：数组中的模型名称将按顺序优先显示，不在数组中的模型按默认规则排序。',
+              )}
             </Typography.Text>
             <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
-              <Button size="default" onClick={onSubmit}>
+              <Button size='default' onClick={onSubmit}>
                 {t('保存模型排序')}
               </Button>
-              <Button size="default" type="tertiary" onClick={formatJSON}>
+              <Button size='default' type='tertiary' onClick={formatJSON}>
                 {t('格式化')}
               </Button>
-              <Button size="default" type="tertiary" onClick={compressJSON}>
+              <Button size='default' type='tertiary' onClick={compressJSON}>
                 {t('压缩')}
               </Button>
             </div>

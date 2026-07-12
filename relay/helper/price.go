@@ -90,8 +90,7 @@ func ModelPriceHelper(c *gin.Context, info *relaycommon.RelayInfo, promptTokens 
 	var audioRatio float64
 	var audioCompletionRatio float64
 	var freeModel bool
-	// useSegmentedRatio 是一个布尔变量，用于控制是否使用分段比率计算方式--LLM Hub
-	var useSegmentedRatio bool
+
 
 	if !usePrice {
 		preConsumedTokens := common.Max(promptTokens, common.PreConsumedQuota)
@@ -99,37 +98,20 @@ func ModelPriceHelper(c *gin.Context, info *relaycommon.RelayInfo, promptTokens 
 			preConsumedTokens += meta.MaxTokens
 		}
 
-		// 尝试使用分段倍率设置计算价格--LLM Hub
-		segModelRatio, segCompletionRatio, segMatched := ratio_setting.EvaluateSegmentedRatio(
-			info.OriginModelName,
-			promptTokens,
-			meta.MaxTokens,
-		)
-
-		// 检查当前模型是否启用分段比例功能--LLM Hub
-		if ratio_setting.IsSegmentedRatioEnabled(info.OriginModelName) {
-			useSegmentedRatio = true
-		}
-
-		if segMatched {
-			modelRatio = segModelRatio
-			completionRatio = segCompletionRatio
-		} else {
-			// 使用普通倍率设置--LLM Hub
-			var success bool
-			var matchName string
-			modelRatio, success, matchName = ratio_setting.GetModelRatio(info.OriginModelName)
-			if !success {
-				acceptUnsetRatio := false
-				if info.UserSetting.AcceptUnsetRatioModel {
-					acceptUnsetRatio = true
-				}
-				if !acceptUnsetRatio {
-					return types.PriceData{}, modelPriceNotConfiguredError(matchName, info.UserId)
-				}
+		// 使用普通倍率设置--LLM Hub
+		var success bool
+		var matchName string
+		modelRatio, success, matchName = ratio_setting.GetModelRatio(info.OriginModelName)
+		if !success {
+			acceptUnsetRatio := false
+			if info.UserSetting.AcceptUnsetRatioModel {
+				acceptUnsetRatio = true
 			}
-			completionRatio = ratio_setting.GetCompletionRatio(info.OriginModelName)
+			if !acceptUnsetRatio {
+				return types.PriceData{}, modelPriceNotConfiguredError(matchName, info.UserId)
+			}
 		}
+		completionRatio = ratio_setting.GetCompletionRatio(info.OriginModelName)
 
 		cacheRatio, _ = ratio_setting.GetCacheRatio(info.OriginModelName)
 		cacheCreationRatio, _ = ratio_setting.GetCreateCacheRatio(info.OriginModelName)
@@ -182,8 +164,6 @@ func ModelPriceHelper(c *gin.Context, info *relaycommon.RelayInfo, promptTokens 
 		CacheCreation5mRatio: cacheCreationRatio5m,
 		CacheCreation1hRatio: cacheCreationRatio1h,
 		QuotaToPreConsume:    preConsumedQuota,
-		// UseSegmentedRatio 设置是否使用分段比率配置--LLM Hub
-		UseSegmentedRatio: useSegmentedRatio,
 	}
 
 	if common.DebugEnabled {

@@ -132,7 +132,9 @@ const PricingCardView = ({
   const getModelDescription = (record) => {
     let desc = record.description || '';
     if (desc) {
-      desc = desc.replace(/[\s,，;；]*([^:,\s]+):\$?([\d.]+)\/(秒|次)/ig, '').trim();
+      desc = desc
+        .replace(/[\s,，;；]*([^:,\s]+):\$?([\d.]+)\/(秒|次)/gi, '')
+        .trim();
       desc = desc.replace(/^[,，;；\s]+|[,，;；\s]+$/g, '');
     }
     return desc;
@@ -167,7 +169,7 @@ const PricingCardView = ({
       tagArr.forEach((tg, idx) => {
         // Skip pricing tags as they are rendered separately
         if (tg.match(/^([^:]+):\$?([\d.]+)\/(秒|次)$/i)) return;
-        
+
         customTags.push(
           <Tag
             key={`custom-${idx}`}
@@ -257,11 +259,13 @@ const PricingCardView = ({
                         {model.model_name}
                       </h3>
                       <div className='flex flex-col gap-1 text-xs mt-1'>
-                        {priceData.isDynamicPricing ? (
-                          formatDynamicPriceSummary(priceData.billingExpr, t, priceData.usedGroupRatio)
-                        ) : (
-                          formatPriceInfo(priceData, t, siteDisplayType)
-                        )}
+                        {priceData.isDynamicPricing
+                          ? formatDynamicPriceSummary(
+                              priceData.billingExpr,
+                              t,
+                              priceData.usedGroupRatio,
+                            )
+                          : formatPriceInfo(priceData, t, siteDisplayType)}
                       </div>
                     </div>
                   </div>
@@ -336,7 +340,9 @@ const PricingCardView = ({
                         <div>
                           {t('补全')}:{' '}
                           {model.quota_type === 0
-                            ? (model.completion_ratio != null ? parseFloat(model.completion_ratio.toFixed(3)) : 0)
+                            ? model.completion_ratio != null
+                              ? parseFloat(model.completion_ratio.toFixed(3))
+                              : 0
                             : t('无')}
                         </div>
                         <div>

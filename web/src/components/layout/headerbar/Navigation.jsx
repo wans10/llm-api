@@ -66,7 +66,11 @@ const Navigation = ({
       }
 
       return (
-        <Link key={link.itemKey} to={getTargetPath(link)} className={commonLinkClasses}>
+        <Link
+          key={link.itemKey}
+          to={getTargetPath(link)}
+          className={commonLinkClasses}
+        >
           {linkContent}
         </Link>
       );
@@ -90,91 +94,91 @@ const Navigation = ({
         position='bottomLeft'
         render={
           <Dropdown.Menu className='!bg-semi-color-bg-overlay !border-semi-color-border !shadow-lg !rounded-xl dark:!bg-gray-700 dark:!border-gray-600 !min-w-[160px] !py-1'>
-              {/* 导航链接--LLM Hub */}
-              {mainNavLinks.map((link) => {
-                if (link.isExternal) {
-                  return (
-                    <Dropdown.Item
-                      key={link.itemKey}
-                      className='!px-4 !py-2.5 !text-sm !text-semi-color-text-0 hover:!bg-semi-color-fill-1 dark:!text-gray-200 dark:hover:!bg-blue-500 dark:hover:!text-white !rounded-lg !mx-1'
-                    >
-                      <a
-                        href={link.externalLink}
-                        target='_blank'
-                        rel='noopener noreferrer'
-                        className='flex items-center w-full'
-                        onClick={() => setDropdownVisible(false)}
-                      >
-                        <span className='font-medium'>{link.text}</span>
-                      </a>
-                    </Dropdown.Item>
-                  );
-                }
-
+            {/* 导航链接--LLM Hub */}
+            {mainNavLinks.map((link) => {
+              if (link.isExternal) {
                 return (
                   <Dropdown.Item
                     key={link.itemKey}
                     className='!px-4 !py-2.5 !text-sm !text-semi-color-text-0 hover:!bg-semi-color-fill-1 dark:!text-gray-200 dark:hover:!bg-blue-500 dark:hover:!text-white !rounded-lg !mx-1'
                   >
-                    <Link
-                      to={getTargetPath(link)}
+                    <a
+                      href={link.externalLink}
+                      target='_blank'
+                      rel='noopener noreferrer'
                       className='flex items-center w-full'
                       onClick={() => setDropdownVisible(false)}
                     >
                       <span className='font-medium'>{link.text}</span>
-                    </Link>
+                    </a>
                   </Dropdown.Item>
                 );
-              })}
+              }
 
-              {/* 分隔线--LLM Hub */}
-              <Dropdown.Divider className='!my-1.5 !bg-semi-color-border dark:!bg-gray-600' />
-
-              {/* 语言选择子菜单--LLM Hub */}
-              <Dropdown
-                position='leftTop'
-                trigger='click'
-                showTick
-                render={
-                  <Dropdown.Menu className='!bg-semi-color-bg-overlay !border-semi-color-border !shadow-lg !rounded-xl dark:!bg-gray-700 dark:!border-gray-600 !min-w-[130px] !py-1'>
-                    {languages.map(({ code, name, Flag }) => (
-                      <Dropdown.Item
-                        key={code}
-                        onClick={() => handleLanguageSelect(code)}
-                        className={`!flex !items-center !gap-2.5 !px-3 !py-2 !text-sm !text-semi-color-text-0 dark:!text-gray-200 !rounded-lg !mx-1 ${
-                          currentLang === code
-                            ? '!bg-semi-color-primary-light-default dark:!bg-blue-600 !font-semibold'
-                            : 'hover:!bg-semi-color-fill-1 dark:hover:!bg-gray-600'
-                        }`}
-                      >
-                        <Flag title={name} className='!w-5 !h-auto' />
-                        <span>{name}</span>
-                      </Dropdown.Item>
-                    ))}
-                  </Dropdown.Menu>
-                }
-              >
-                <Dropdown.Item className='!px-4 !py-2.5 !text-sm !text-semi-color-text-0 hover:!bg-semi-color-fill-1 dark:!text-gray-200 dark:hover:!bg-blue-500 dark:hover:!text-white !rounded-lg !mx-1'>
-                  <div className='flex items-center justify-between w-full'>
-                    <div className='flex items-center gap-2'>
-                      <Languages size={16} className='text-semi-color-text-2' />
-                      <span className='font-medium'>{t('语言')}</span>
-                    </div>
-                    <ChevronRight size={14} className='text-semi-color-text-2' />
-                  </div>
+              return (
+                <Dropdown.Item
+                  key={link.itemKey}
+                  className='!px-4 !py-2.5 !text-sm !text-semi-color-text-0 hover:!bg-semi-color-fill-1 dark:!text-gray-200 dark:hover:!bg-blue-500 dark:hover:!text-white !rounded-lg !mx-1'
+                >
+                  <Link
+                    to={getTargetPath(link)}
+                    className='flex items-center w-full'
+                    onClick={() => setDropdownVisible(false)}
+                  >
+                    <span className='font-medium'>{link.text}</span>
+                  </Link>
                 </Dropdown.Item>
-              </Dropdown>
-            </Dropdown.Menu>
-          }
-        >
-          <Button
-            icon={<Menu size={18} />}
-            aria-label={t('导航菜单')}
-            theme='borderless'
-            type='tertiary'
-            className='!p-1.5 !text-current focus:!bg-semi-color-fill-1 dark:focus:!bg-gray-700 !rounded-full !bg-semi-color-fill-0 dark:!bg-semi-color-fill-1 hover:!bg-semi-color-fill-1 dark:hover:!bg-semi-color-fill-2'
-          />
-        </Dropdown>
+              );
+            })}
+
+            {/* 分隔线--LLM Hub */}
+            <Dropdown.Divider className='!my-1.5 !bg-semi-color-border dark:!bg-gray-600' />
+
+            {/* 语言选择子菜单--LLM Hub */}
+            <Dropdown
+              position='leftTop'
+              trigger='click'
+              showTick
+              render={
+                <Dropdown.Menu className='!bg-semi-color-bg-overlay !border-semi-color-border !shadow-lg !rounded-xl dark:!bg-gray-700 dark:!border-gray-600 !min-w-[130px] !py-1'>
+                  {languages.map(({ code, name, Flag }) => (
+                    <Dropdown.Item
+                      key={code}
+                      onClick={() => handleLanguageSelect(code)}
+                      className={`!flex !items-center !gap-2.5 !px-3 !py-2 !text-sm !text-semi-color-text-0 dark:!text-gray-200 !rounded-lg !mx-1 ${
+                        currentLang === code
+                          ? '!bg-semi-color-primary-light-default dark:!bg-blue-600 !font-semibold'
+                          : 'hover:!bg-semi-color-fill-1 dark:hover:!bg-gray-600'
+                      }`}
+                    >
+                      <Flag title={name} className='!w-5 !h-auto' />
+                      <span>{name}</span>
+                    </Dropdown.Item>
+                  ))}
+                </Dropdown.Menu>
+              }
+            >
+              <Dropdown.Item className='!px-4 !py-2.5 !text-sm !text-semi-color-text-0 hover:!bg-semi-color-fill-1 dark:!text-gray-200 dark:hover:!bg-blue-500 dark:hover:!text-white !rounded-lg !mx-1'>
+                <div className='flex items-center justify-between w-full'>
+                  <div className='flex items-center gap-2'>
+                    <Languages size={16} className='text-semi-color-text-2' />
+                    <span className='font-medium'>{t('语言')}</span>
+                  </div>
+                  <ChevronRight size={14} className='text-semi-color-text-2' />
+                </div>
+              </Dropdown.Item>
+            </Dropdown>
+          </Dropdown.Menu>
+        }
+      >
+        <Button
+          icon={<Menu size={18} />}
+          aria-label={t('导航菜单')}
+          theme='borderless'
+          type='tertiary'
+          className='!p-1.5 !text-current focus:!bg-semi-color-fill-1 dark:focus:!bg-gray-700 !rounded-full !bg-semi-color-fill-0 dark:!bg-semi-color-fill-1 hover:!bg-semi-color-fill-1 dark:hover:!bg-semi-color-fill-2'
+        />
+      </Dropdown>
     );
   };
 

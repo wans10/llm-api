@@ -259,16 +259,7 @@ func UpdateOption(c *gin.Context) {
 			})
 			return
 		}
-	// 更新分段倍率配置--LLM Hub
-	case "SegmentedRatio":
-		err = ratio_setting.UpdateSegmentedRatioByJSONString(option.Value.(string))
-		if err != nil {
-			c.JSON(http.StatusOK, gin.H{
-				"success": false,
-				"message": "分段倍率设置失败: " + err.Error(),
-			})
-			return
-		}
+
 	case "CreateCacheRatio":
 		err = ratio_setting.UpdateCreateCacheRatioByJSONString(option.Value.(string))
 		if err != nil {

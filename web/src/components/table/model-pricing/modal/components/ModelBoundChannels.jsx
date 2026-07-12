@@ -14,7 +14,9 @@ const { Text } = Typography;
  */
 const getChannelTypeName = (type, t) => {
   const channelOption = CHANNEL_OPTIONS.find((opt) => opt.value === type);
-  return channelOption ? channelOption.label : t('未知渠道类型 {{type}}', { type });
+  return channelOption
+    ? channelOption.label
+    : t('未知渠道类型 {{type}}', { type });
 };
 
 /**

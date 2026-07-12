@@ -151,8 +151,7 @@ func InitOptionMap() {
 	common.OptionMap["ImageRatio"] = ratio_setting.ImageRatio2JSONString()
 	common.OptionMap["AudioRatio"] = ratio_setting.AudioRatio2JSONString()
 	common.OptionMap["AudioCompletionRatio"] = ratio_setting.AudioCompletionRatio2JSONString()
-	// 将分段比率配置转换为JSON字符串并存储到通用选项映射中--LLM Hub
-	common.OptionMap["SegmentedRatio"] = ratio_setting.SegmentedRatio2JSONString()
+
 	common.OptionMap["TopUpLink"] = common.TopUpLink
 	//common.OptionMap["ChatLink"] = common.ChatLink
 	//common.OptionMap["ChatLink2"] = common.ChatLink2
@@ -553,9 +552,7 @@ func updateOptionMap(key string, value string) (err error) {
 		err = ratio_setting.UpdateAudioRatioByJSONString(value)
 	case "AudioCompletionRatio":
 		err = ratio_setting.UpdateAudioCompletionRatioByJSONString(value)
-	// 更新分段比率配置--LLM Hub
-	case "SegmentedRatio":
-		err = ratio_setting.UpdateSegmentedRatioByJSONString(value)
+
 	case "TopUpLink":
 		common.TopUpLink = value
 	//case "ChatLink":

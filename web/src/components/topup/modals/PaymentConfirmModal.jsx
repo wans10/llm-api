@@ -26,7 +26,7 @@ const PaymentConfirmModal = ({
     discountRate && discountRate > 0 && discountRate < 1 && amountNumber > 0;
   const originalAmount = hasDiscount ? amountNumber / discountRate : 0;
   const discountAmount = hasDiscount ? originalAmount - amountNumber : 0;
-  
+
   // 根据货币类型获取正确的货币符号--LLM Hub
   const { symbol: currencySymbol, type: currencyType } = getCurrencyConfig();
   const getCurrencyDisplay = (value) => {

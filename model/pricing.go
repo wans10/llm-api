@@ -33,10 +33,6 @@ type Pricing struct {
 	AudioCompletionRatio   *float64                `json:"audio_completion_ratio,omitempty"`
 	EnableGroup            []string                `json:"enable_groups"`
 	SupportedEndpointTypes []constant.EndpointType `json:"supported_endpoint_types"`
-	// SegmentedRules 定义了分段规则的切片，用于存储多个分段定价规则--LLM Hub
-	SegmentedRules []ratio_setting.SegmentRule `json:"segmented_rules,omitempty"`
-	// UseSegmentedPricing 是一个布尔值，用于控制是否启用分段定价功能--LLM Hub
-	UseSegmentedPricing bool `json:"use_segmented_pricing"`
 	// BoundChannels 存储当前模型绑定的渠道列表，用于模型广场详情页展示--LLM Hub
 	BoundChannels  []BoundChannel `json:"bound_channels,omitempty"`
 	BillingMode    string         `json:"billing_mode,omitempty"`
@@ -315,26 +311,11 @@ func updatePricing() {
 			pricing.ModelPrice = modelPrice
 			pricing.QuotaType = 1
 		} else {
-			// 根据模型配置决定使用分段定价还是普通倍率定价--LLM Hub
-			// 行295-314
-			segmentedConfig, hasSegmented := ratio_setting.GetSegmentedRatio(model)
-			if hasSegmented && segmentedConfig.Enabled && len(segmentedConfig.Rules) > 0 {
-				// 使用第一条规则（优先级最高）作为默认显示值
-				firstRule := segmentedConfig.Rules[0]
-				pricing.ModelRatio = firstRule.ModelRatio
-				pricing.CompletionRatio = firstRule.CompletionRatio
-				pricing.QuotaType = 0
-				// 添加所有分段规则，以便前端显示所有分段定价
-				pricing.SegmentedRules = segmentedConfig.Rules
-				pricing.UseSegmentedPricing = true
-			} else {
-				// 使用普通倍率
-				modelRatio, _, _ := ratio_setting.GetModelRatio(model)
-				pricing.ModelRatio = modelRatio
-				pricing.CompletionRatio = ratio_setting.GetCompletionRatio(model)
-				pricing.QuotaType = 0
-				pricing.UseSegmentedPricing = false
-			}
+			// 使用普通倍率
+			modelRatio, _, _ := ratio_setting.GetModelRatio(model)
+			pricing.ModelRatio = modelRatio
+			pricing.CompletionRatio = ratio_setting.GetCompletionRatio(model)
+			pricing.QuotaType = 0
 		}
 		if cacheRatio, ok := ratio_setting.GetCacheRatio(model); ok {
 			pricing.CacheRatio = &cacheRatio
