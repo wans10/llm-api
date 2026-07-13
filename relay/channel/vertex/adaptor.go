@@ -174,7 +174,7 @@ func (a *Adaptor) GetRequestURL(info *relaycommon.RelayInfo) (string, error) {
 		if region == "" || strings.Contains(region, "{") || strings.Contains(region, "\"") {
 			region = "global"
 		}
-		version := "v1beta" // Interactions API uses v1beta
+		version := "v1beta1" // Vertex AI Interactions API uses v1beta1
 
 		if info.ChannelOtherSettings.VertexKeyType != dto.VertexKeyTypeAPIKey {
 			adc := &Credentials{}
