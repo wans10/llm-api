@@ -52,99 +52,100 @@ func TestInteractions(c *gin.Context) {
 }
 
 func testVertexChannel(c *gin.Context, channel *model.Channel) {
-	lines := strings.Split(channel.Key, "\n")
-	c.Writer.Write([]byte(fmt.Sprintf("Key Length: %d, Lines: %d\n", len(channel.Key), len(lines))))
-	c.Writer.Write([]byte(fmt.Sprintf("First line: %q\n", lines[0])))
-	c.Writer.Write([]byte(fmt.Sprintf("Last line: %q\n", lines[len(lines)-1])))
-	
-	// Count curly braces
-	openBraces := strings.Count(channel.Key, "{")
-	closeBraces := strings.Count(channel.Key, "}")
-	c.Writer.Write([]byte(fmt.Sprintf("Open Braces: %d, Close Braces: %d\n", openBraces, closeBraces)))
-
-	// Let's print if it contains multiple concatenated JSONs.
-	// We can try to split by "}{" or similar, or check if we can unmarshal a slice of keys.
-	// If it fails to unmarshal, let's try to unmarshal only the first complete JSON block!
-	var creds vertex.Credentials
-	err := json.Unmarshal([]byte(channel.Key), &creds)
-	if err != nil {
-		c.Writer.Write([]byte(fmt.Sprintf("Direct Unmarshal failed: %v\n", err)))
-		
-		// Let's try to parse it by extracting the first valid JSON object using a decoder.
-		dec := json.NewDecoder(strings.NewReader(channel.Key))
-		if decErr := dec.Decode(&creds); decErr == nil {
-			c.Writer.Write([]byte("Successfully parsed first valid JSON block using Decoder!\n"))
-		} else {
-			c.Writer.Write([]byte(fmt.Sprintf("Decoder parse failed: %v\n", decErr)))
-			return
+	// Parse all credentials in channel.Key using json.Decoder
+	dec := json.NewDecoder(strings.NewReader(channel.Key))
+	var credsList []vertex.Credentials
+	for {
+		var creds vertex.Credentials
+		if err := dec.Decode(&creds); err != nil {
+			if err == io.EOF {
+				break
+			}
+			c.Writer.Write([]byte(fmt.Sprintf("Decoder decode error: %v\n", err)))
+			break
 		}
+		credsList = append(credsList, creds)
 	}
 
-	c.Writer.Write([]byte(fmt.Sprintf("Project ID: %s, Client Email: %s\n", creds.ProjectID, creds.ClientEmail)))
+	c.Writer.Write([]byte(fmt.Sprintf("Found %d GCP credentials in channel\n", len(credsList))))
 
-	// Acquire GCP Access Token
-	token, err := vertex.AcquireAccessToken(creds, "")
-	if err != nil {
-		c.Writer.Write([]byte(fmt.Sprintf("Failed to acquire access token: %v\n", err)))
-		return
-	}
+	for idx, creds := range credsList {
+		c.Writer.Write([]byte(fmt.Sprintf("\n=== Testing Credential #%d (Project: %s, Email: %s) ===\n", idx+1, creds.ProjectID, creds.ClientEmail)))
 
-	region := "us-central1" // Probe us-central1 first
-	c.Writer.Write([]byte(fmt.Sprintf("Using Region: %s\n", region)))
-
-	// POST
-	submitURL := fmt.Sprintf("https://%s-aiplatform.googleapis.com/v1beta1/projects/%s/locations/%s/interactions", region, creds.ProjectID, region)
-	payload := map[string]any{
-		"model": "gemini-omni-flash-preview",
-		"input": "A marble rolling fast on a chain reaction style track, continuous smooth shot.",
-		"response_format": map[string]any{
-			"type":         "video",
-			"aspect_ratio": "16:9",
-		},
-		"background": true,
-	}
-
-	jsonData, _ := json.Marshal(payload)
-	req, _ := http.NewRequest(http.MethodPost, submitURL, bytes.NewReader(jsonData))
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+token)
-	req.Header.Set("Api-Revision", "2026-05-20")
-
-	client := &http.Client{}
-	resp, err := client.Do(req)
-	if err != nil {
-		c.Writer.Write([]byte(fmt.Sprintf("Failed to send POST request: %v\n", err)))
-		return
-	}
-	defer resp.Body.Close()
-
-	bodyBytes, _ := io.ReadAll(resp.Body)
-	c.Writer.Write([]byte(fmt.Sprintf("POST Response Code: %d\n", resp.StatusCode)))
-	c.Writer.Write([]byte(fmt.Sprintf("POST Response Body: %s\n", string(bodyBytes))))
-
-	if resp.StatusCode != 200 {
-		// If 403/404, try global region to check if global behaves differently
-		c.Writer.Write([]byte("\nTrying fallback to region 'global'...\n"))
-		regionGlobal := "global"
-		submitURLGlobal := fmt.Sprintf("https://aiplatform.googleapis.com/v1beta1/projects/%s/locations/%s/interactions", creds.ProjectID, regionGlobal)
-		reqG, _ := http.NewRequest(http.MethodPost, submitURLGlobal, bytes.NewReader(jsonData))
-		reqG.Header.Set("Content-Type", "application/json")
-		reqG.Header.Set("Authorization", "Bearer "+token)
-		reqG.Header.Set("Api-Revision", "2026-05-20")
-		respG, errG := client.Do(reqG)
-		if errG == nil {
-			defer respG.Body.Close()
-			bodyBytesG, _ := io.ReadAll(respG.Body)
-			c.Writer.Write([]byte(fmt.Sprintf("Global POST Response Code: %d\n", respG.StatusCode)))
-			c.Writer.Write([]byte(fmt.Sprintf("Global POST Response Body: %s\n", string(bodyBytesG))))
-		} else {
-			c.Writer.Write([]byte(fmt.Sprintf("Global POST Request failed: %v\n", errG)))
+		// Acquire GCP Access Token
+		token, err := vertex.AcquireAccessToken(creds, "")
+		if err != nil {
+			c.Writer.Write([]byte(fmt.Sprintf("Failed to acquire access token: %v\n", err)))
+			continue
 		}
-		return
-	}
 
+		region := "us-central1" // Probe us-central1 first
+		c.Writer.Write([]byte(fmt.Sprintf("Using Region: %s\n", region)))
+
+		// POST
+		submitURL := fmt.Sprintf("https://%s-aiplatform.googleapis.com/v1beta1/projects/%s/locations/%s/interactions", region, creds.ProjectID, region)
+		payload := map[string]any{
+			"model": "gemini-omni-flash-preview",
+			"input": "A marble rolling fast on a chain reaction style track, continuous smooth shot.",
+			"response_format": map[string]any{
+				"type":         "video",
+				"aspect_ratio": "16:9",
+			},
+			"background": true,
+		}
+
+		jsonData, _ := json.Marshal(payload)
+		req, _ := http.NewRequest(http.MethodPost, submitURL, bytes.NewReader(jsonData))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("Api-Revision", "2026-05-20")
+
+		client := &http.Client{}
+		resp, err := client.Do(req)
+		if err != nil {
+			c.Writer.Write([]byte(fmt.Sprintf("Failed to send POST request: %v\n", err)))
+			continue
+		}
+
+		bodyBytes, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		c.Writer.Write([]byte(fmt.Sprintf("POST Response Code: %d\n", resp.StatusCode)))
+		c.Writer.Write([]byte(fmt.Sprintf("POST Response Body: %s\n", string(bodyBytes))))
+
+		if resp.StatusCode != 200 {
+			// If 403/404, try global region to check if global behaves differently
+			c.Writer.Write([]byte("\nTrying fallback to region 'global'...\n"))
+			regionGlobal := "global"
+			submitURLGlobal := fmt.Sprintf("https://aiplatform.googleapis.com/v1beta1/projects/%s/locations/%s/interactions", creds.ProjectID, regionGlobal)
+			reqG, _ := http.NewRequest(http.MethodPost, submitURLGlobal, bytes.NewReader(jsonData))
+			reqG.Header.Set("Content-Type", "application/json")
+			reqG.Header.Set("Authorization", "Bearer "+token)
+			reqG.Header.Set("Api-Revision", "2026-05-20")
+			respG, errG := client.Do(reqG)
+			if errG == nil {
+				bodyBytesG, _ := io.ReadAll(respG.Body)
+				respG.Body.Close()
+				c.Writer.Write([]byte(fmt.Sprintf("Global POST Response Code: %d\n", respG.StatusCode)))
+				c.Writer.Write([]byte(fmt.Sprintf("Global POST Response Body: %s\n", string(bodyBytesG))))
+				
+				if respG.StatusCode == 200 {
+					// Global succeeded! Poll global
+					pollVertexResult(c, token, creds.ProjectID, "global", bodyBytesG)
+				}
+			} else {
+				c.Writer.Write([]byte(fmt.Sprintf("Global POST Request failed: %v\n", errG)))
+			}
+			continue
+		}
+
+		// Succeeded on us-central1! Poll us-central1
+		pollVertexResult(c, token, creds.ProjectID, region, bodyBytes)
+	}
+}
+
+func pollVertexResult(c *gin.Context, token, projectID, region string, submitBodyBytes []byte) {
 	var submitRes map[string]any
-	json.Unmarshal(bodyBytes, &submitRes)
+	json.Unmarshal(submitBodyBytes, &submitRes)
 	name, _ := submitRes["name"].(string)
 	if name == "" {
 		c.Writer.Write([]byte("Error: Missing 'name' field in response\n"))
@@ -154,10 +155,11 @@ func testVertexChannel(c *gin.Context, channel *model.Channel) {
 	// Poll GET until completed
 	parts := strings.Split(name, "/")
 	interactionID := parts[len(parts)-1]
-	pollURL := fmt.Sprintf("https://%s-aiplatform.googleapis.com/v1beta1/projects/%s/locations/%s/interactions/%s", region, creds.ProjectID, region, interactionID)
+	pollURL := fmt.Sprintf("https://%s-aiplatform.googleapis.com/v1beta1/projects/%s/locations/%s/interactions/%s", region, projectID, region, interactionID)
 
 	c.Writer.Write([]byte(fmt.Sprintf("\nPolling interaction %s...\n", interactionID)))
 
+	client := &http.Client{}
 	for i := 0; i < 30; i++ {
 		time.Sleep(5 * time.Second)
 		pollReq, _ := http.NewRequest(http.MethodGet, pollURL, nil)
