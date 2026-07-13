@@ -514,3 +514,53 @@ func TestGeminiStreamHandlerEmptyUsageMetadataBuildsEstimatedBillingUsage(t *tes
 	require.Equal(t, usage.CompletionTokens, usage.BillingUsage.GeminiUsageMetadata.CandidatesTokenCount)
 	require.True(t, common.GetContextKeyBool(c, constant.ContextKeyLocalCountTokens))
 }
+
+func TestGeminiInteractionsHandler(t *testing.T) {
+	t.Parallel()
+
+	gin.SetMode(gin.TestMode)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1beta/interactions", nil)
+
+	info := &relaycommon.RelayInfo{
+		RelayFormat:     types.RelayFormatGemini,
+		OriginModelName: "gemini-omni-flash-preview",
+		ChannelMeta: &relaycommon.ChannelMeta{
+			UpstreamModelName: "gemini-omni-flash-preview",
+		},
+	}
+	info.SetEstimatePromptTokens(10)
+
+	// test case 1: with usageMetadata
+	payload1 := `{"usageMetadata":{"promptTokenCount":123,"candidatesTokenCount":456,"totalTokenCount":579}}`
+	resp1 := &http.Response{
+		Body: io.NopCloser(bytes.NewReader([]byte(payload1))),
+	}
+	usage1, err1 := GeminiInteractionsHandler(c, resp1, info)
+	require.Nil(t, err1)
+	require.Equal(t, 123, usage1.PromptTokens)
+	require.Equal(t, 456, usage1.CompletionTokens)
+	require.Equal(t, 579, usage1.TotalTokens)
+
+	// test case 2: with usage structure
+	payload2 := `{"usage":{"total_tokens":200,"prompt_tokens":80,"completion_tokens":120}}`
+	resp2 := &http.Response{
+		Body: io.NopCloser(bytes.NewReader([]byte(payload2))),
+	}
+	usage2, err2 := GeminiInteractionsHandler(c, resp2, info)
+	require.Nil(t, err2)
+	require.Equal(t, 80, usage2.PromptTokens)
+	require.Equal(t, 120, usage2.CompletionTokens)
+	require.Equal(t, 200, usage2.TotalTokens)
+
+	// test case 3: empty usage (fallback)
+	payload3 := `{}`
+	resp3 := &http.Response{
+		Body: io.NopCloser(bytes.NewReader([]byte(payload3))),
+	}
+	usage3, err3 := GeminiInteractionsHandler(c, resp3, info)
+	require.Nil(t, err3)
+	require.Equal(t, 10, usage3.PromptTokens)
+	require.Equal(t, 0, usage3.CompletionTokens)
+	require.Equal(t, 10, usage3.TotalTokens)
+}

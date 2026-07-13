@@ -149,6 +149,10 @@ func (a *Adaptor) GetRequestURL(info *relaycommon.RelayInfo) (string, error) {
 
 	version := model_setting.GetGeminiVersionSetting(info.UpstreamModelName)
 
+	if strings.Contains(info.RequestURLPath, "interactions") {
+		return fmt.Sprintf("%s/%s/interactions", info.ChannelBaseUrl, version), nil
+	}
+
 	if strings.HasPrefix(info.UpstreamModelName, "imagen") {
 		return fmt.Sprintf("%s/%s/models/%s:predict", info.ChannelBaseUrl, version, info.UpstreamModelName), nil
 	}
@@ -270,6 +274,9 @@ func (a *Adaptor) DoResponse(c *gin.Context, resp *http.Response, info *relaycom
 		if strings.Contains(info.RequestURLPath, ":embedContent") ||
 			strings.Contains(info.RequestURLPath, ":batchEmbedContents") {
 			return NativeGeminiEmbeddingHandler(c, resp, info)
+		}
+		if strings.Contains(info.RequestURLPath, "interactions") {
+			return GeminiInteractionsHandler(c, resp, info)
 		}
 		if info.IsStream {
 			return GeminiTextGenerationStreamHandler(c, info, resp)

@@ -29,6 +29,8 @@ func GetAndValidateRequest(c *gin.Context, format types.RelayFormat) (request dt
 			request, err = GetAndValidateGeminiEmbeddingRequest(c)
 		} else if strings.Contains(c.Request.URL.Path, ":batchEmbedContents") {
 			request, err = GetAndValidateGeminiBatchEmbeddingRequest(c)
+		} else if strings.Contains(c.Request.URL.Path, "interactions") {
+			request, err = GetAndValidateGeminiInteractionsRequest(c)
 		} else {
 			request, err = GetAndValidateGeminiRequest(c)
 		}
@@ -379,6 +381,18 @@ func GetAndValidateGeminiBatchEmbeddingRequest(c *gin.Context) (*dto.GeminiBatch
 	err := common.UnmarshalBodyReusable(c, request)
 	if err != nil {
 		return nil, err
+	}
+	return request, nil
+}
+
+func GetAndValidateGeminiInteractionsRequest(c *gin.Context) (*dto.GeminiInteractionsRequest, error) {
+	request := &dto.GeminiInteractionsRequest{}
+	err := common.UnmarshalBodyReusable(c, request)
+	if err != nil {
+		return nil, err
+	}
+	if request.Input == "" {
+		return nil, errors.New("input is required")
 	}
 	return request, nil
 }

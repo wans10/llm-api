@@ -59,6 +59,8 @@ func geminiRelayHandler(c *gin.Context, info *relaycommon.RelayInfo) *types.NewA
 	var err *types.NewAPIError
 	if strings.Contains(c.Request.URL.Path, "embed") {
 		err = relay.GeminiEmbeddingHandler(c, info)
+	} else if strings.Contains(c.Request.URL.Path, "interactions") {
+		err = relay.GeminiInteractionsHandler(c, info)
 	} else {
 		err = relay.GeminiHelper(c, info)
 	}

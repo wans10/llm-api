@@ -41,14 +41,14 @@ type AliVideoMedia struct {
 
 // AliVideoInput 视频输入参数
 type AliVideoInput struct {
-	Prompt         string           `json:"prompt,omitempty"`          // 文本提示词
-	ImgURL         string           `json:"img_url,omitempty"`         // 首帧图像URL或Base64（图生视频，wan2.6及以下）
-	Media          []AliVideoMedia  `json:"media,omitempty"`           // 媒体数组（wan2.7+专用）
-	FirstFrameURL  string           `json:"first_frame_url,omitempty"` // 首帧图片URL（首尾帧生视频）
-	LastFrameURL   string           `json:"last_frame_url,omitempty"`  // 尾帧图片URL（首尾帧生视频）
-	AudioURL       string           `json:"audio_url,omitempty"`       // 音频URL（wan2.5支持）
-	NegativePrompt string           `json:"negative_prompt,omitempty"` // 反向提示词
-	Template       string           `json:"template,omitempty"`        // 视频特效模板
+	Prompt         string          `json:"prompt,omitempty"`          // 文本提示词
+	ImgURL         string          `json:"img_url,omitempty"`         // 首帧图像URL或Base64（图生视频，wan2.6及以下）
+	Media          []AliVideoMedia `json:"media,omitempty"`           // 媒体数组（wan2.7+专用）
+	FirstFrameURL  string          `json:"first_frame_url,omitempty"` // 首帧图片URL（首尾帧生视频）
+	LastFrameURL   string          `json:"last_frame_url,omitempty"`  // 尾帧图片URL（首尾帧生视频）
+	AudioURL       string          `json:"audio_url,omitempty"`       // 音频URL（wan2.5支持）
+	NegativePrompt string          `json:"negative_prompt,omitempty"` // 反向提示词
+	Template       string          `json:"template,omitempty"`        // 视频特效模板
 }
 
 // AliVideoParameters 视频参数
@@ -100,7 +100,7 @@ type AliMetadata struct {
 	ImgURL         string          `json:"img_url,omitempty"`         // 图片URL（图生视频）
 	FirstFrameURL  string          `json:"first_frame_url,omitempty"` // 首帧图片URL（首尾帧生视频）
 	LastFrameURL   string          `json:"last_frame_url,omitempty"`  // 尾帧图片URL（首尾帧生视频）
-	Media          []AliVideoMedia  `json:"media,omitempty"`           // 媒体列表（wan2.7-i2v新协议）
+	Media          []AliVideoMedia `json:"media,omitempty"`           // 媒体列表（wan2.7-i2v新协议）
 	NegativePrompt string          `json:"negative_prompt,omitempty"` // 反向提示词
 	Template       string          `json:"template,omitempty"`        // 视频特效模板
 
@@ -370,8 +370,6 @@ func (a *TaskAdaptor) convertToAliRequest(info *relaycommon.RelayInfo, req relay
 			Watermark:    false,
 		},
 	}
-
-
 
 	// 处理分辨率映射
 	if req.Size != "" {

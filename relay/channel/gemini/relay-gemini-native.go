@@ -91,3 +91,59 @@ func GeminiTextGenerationStreamHandler(c *gin.Context, info *relaycommon.RelayIn
 		return true
 	})
 }
+
+func GeminiInteractionsHandler(c *gin.Context, resp *http.Response, info *relaycommon.RelayInfo) (*dto.Usage, *types.NewAPIError) {
+	defer service.CloseResponseBodyGracefully(resp)
+
+	responseBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, types.NewOpenAIError(err, types.ErrorCodeBadResponseBody, http.StatusInternalServerError)
+	}
+
+	logger.LogDebug(c, "Gemini interactions response body: %s", responseBody)
+
+	var result struct {
+		Usage struct {
+			TotalTokens      int `json:"total_tokens"`
+			PromptTokens     int `json:"prompt_tokens"`
+			CompletionTokens int `json:"completion_tokens"`
+		} `json:"usage"`
+		UsageMetadata struct {
+			PromptTokenCount     int `json:"promptTokenCount"`
+			CandidatesTokenCount int `json:"candidatesTokenCount"`
+			TotalTokenCount      int `json:"totalTokenCount"`
+		} `json:"usageMetadata"`
+	}
+
+	usage := dto.Usage{}
+	if err := common.Unmarshal(responseBody, &result); err == nil {
+		if result.UsageMetadata.TotalTokenCount > 0 {
+			usage.PromptTokens = result.UsageMetadata.PromptTokenCount
+			usage.CompletionTokens = result.UsageMetadata.CandidatesTokenCount
+			usage.TotalTokens = result.UsageMetadata.TotalTokenCount
+		} else if result.Usage.TotalTokens > 0 {
+			usage.TotalTokens = result.Usage.TotalTokens
+			usage.PromptTokens = result.Usage.PromptTokens
+			usage.CompletionTokens = result.Usage.CompletionTokens
+			if usage.PromptTokens == 0 {
+				usage.PromptTokens = info.GetEstimatePromptTokens()
+			}
+			if usage.CompletionTokens == 0 {
+				usage.CompletionTokens = usage.TotalTokens - usage.PromptTokens
+				if usage.CompletionTokens < 0 {
+					usage.CompletionTokens = 0
+				}
+			}
+		}
+	}
+
+	if usage.TotalTokens == 0 {
+		usage.PromptTokens = info.GetEstimatePromptTokens()
+		usage.CompletionTokens = 0
+		usage.TotalTokens = usage.PromptTokens
+	}
+
+	service.IOCopyBytesGracefully(c, resp, responseBody)
+
+	return &usage, nil
+}
