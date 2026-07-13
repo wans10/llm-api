@@ -128,7 +128,7 @@ func testVertexChannel(c *gin.Context, channel *model.Channel) {
 				c.Writer.Write([]byte(fmt.Sprintf("Global POST Response Code: %d\n", respG.StatusCode)))
 				c.Writer.Write([]byte(fmt.Sprintf("Global POST Response Body: %s\n", string(bodyBytesG))))
 				
-				if respG.StatusCode == 200 {
+		if respG.StatusCode == 200 {
 					// Global succeeded! Poll global
 					pollVertexResult(c, token, creds.ProjectID, "global", bodyBytesG)
 				}
@@ -146,18 +146,21 @@ func testVertexChannel(c *gin.Context, channel *model.Channel) {
 func pollVertexResult(c *gin.Context, token, projectID, region string, submitBodyBytes []byte) {
 	var submitRes map[string]any
 	json.Unmarshal(submitBodyBytes, &submitRes)
-	name, _ := submitRes["name"].(string)
-	if name == "" {
-		c.Writer.Write([]byte("Error: Missing 'name' field in response\n"))
+	id, _ := submitRes["id"].(string)
+	if id == "" {
+		c.Writer.Write([]byte("Error: Missing 'id' field in response\n"))
 		return
 	}
 
-	// Poll GET until completed
-	parts := strings.Split(name, "/")
-	interactionID := parts[len(parts)-1]
-	pollURL := fmt.Sprintf("https://%s-aiplatform.googleapis.com/v1beta1/projects/%s/locations/%s/interactions/%s", region, projectID, region, interactionID)
+	var baseURL string
+	if region == "global" {
+		baseURL = "https://aiplatform.googleapis.com"
+	} else {
+		baseURL = fmt.Sprintf("https://%s-aiplatform.googleapis.com", region)
+	}
+	pollURL := fmt.Sprintf("%s/v1beta1/projects/%s/locations/%s/interactions/%s", baseURL, projectID, region, id)
 
-	c.Writer.Write([]byte(fmt.Sprintf("\nPolling interaction %s...\n", interactionID)))
+	c.Writer.Write([]byte(fmt.Sprintf("\nPolling interaction %s...\n", id)))
 
 	client := &http.Client{}
 	for i := 0; i < 30; i++ {
