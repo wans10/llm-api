@@ -169,6 +169,38 @@ func (a *Adaptor) getRequestUrl(info *relaycommon.RelayInfo, modelName, suffix s
 }
 
 func (a *Adaptor) GetRequestURL(info *relaycommon.RelayInfo) (string, error) {
+	if strings.Contains(info.RequestURLPath, "interactions") {
+		region := GetModelRegion(info.ApiVersion, info.OriginModelName)
+		version := info.ApiVersion
+		if version == "" {
+			version = OpenSourceAPIVersion // "v1beta1"
+		}
+		if info.ChannelOtherSettings.VertexKeyType != dto.VertexKeyTypeAPIKey {
+			adc := &Credentials{}
+			if err := common.Unmarshal([]byte(info.ApiKey), adc); err != nil {
+				return "", fmt.Errorf("failed to decode credentials file: %w", err)
+			}
+			a.AccountCredentials = *adc
+			return fmt.Sprintf(
+				"%s/interactions",
+				BuildAPIBaseURL(info.ChannelBaseUrl, version, adc.ProjectID, region),
+			), nil
+		} else {
+			var keyPrefix string
+			if strings.HasSuffix(info.RequestURLPath, "?alt=sse") {
+				keyPrefix = "&"
+			} else {
+				keyPrefix = "?"
+			}
+			return fmt.Sprintf(
+				"%s/interactions%skey=%s",
+				BuildAPIBaseURL(info.ChannelBaseUrl, version, "", region),
+				keyPrefix,
+				info.ApiKey,
+			), nil
+		}
+	}
+
 	suffix := ""
 	if a.RequestMode == RequestModeGemini {
 		if model_setting.GetGeminiSettings().ThinkingAdapterEnabled &&
@@ -338,6 +370,10 @@ func (a *Adaptor) DoRequest(c *gin.Context, info *relaycommon.RelayInfo, request
 }
 
 func (a *Adaptor) DoResponse(c *gin.Context, resp *http.Response, info *relaycommon.RelayInfo) (usage any, err *types.NewAPIError) {
+	if strings.Contains(info.RequestURLPath, "interactions") {
+		return gemini.GeminiInteractionsHandler(c, resp, info)
+	}
+
 	claudeAdaptor := claude.Adaptor{}
 	if info.IsStream {
 		switch a.RequestMode {
