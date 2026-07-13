@@ -53,18 +53,32 @@ func TestInteractions(c *gin.Context) {
 }
 
 func testVertexChannel(c *gin.Context, channel *model.Channel) {
-	c.Writer.Write([]byte(fmt.Sprintf("Key Length: %d\n", len(channel.Key))))
-	if len(channel.Key) > 100 {
-		c.Writer.Write([]byte(fmt.Sprintf("Key Preview: %s ... %s\n", channel.Key[:50], channel.Key[len(channel.Key)-50:])))
-	} else {
-		c.Writer.Write([]byte(fmt.Sprintf("Key: %s\n", channel.Key)))
-	}
+	lines := strings.Split(channel.Key, "\n")
+	c.Writer.Write([]byte(fmt.Sprintf("Key Length: %d, Lines: %d\n", len(channel.Key), len(lines))))
+	c.Writer.Write([]byte(fmt.Sprintf("First line: %q\n", lines[0])))
+	c.Writer.Write([]byte(fmt.Sprintf("Last line: %q\n", lines[len(lines)-1])))
+	
+	// Count curly braces
+	openBraces := strings.Count(channel.Key, "{")
+	closeBraces := strings.Count(channel.Key, "}")
+	c.Writer.Write([]byte(fmt.Sprintf("Open Braces: %d, Close Braces: %d\n", openBraces, closeBraces)))
 
-	// Parse credentials
+	// Let's print if it contains multiple concatenated JSONs.
+	// We can try to split by "}{" or similar, or check if we can unmarshal a slice of keys.
+	// If it fails to unmarshal, let's try to unmarshal only the first complete JSON block!
 	var creds vertex.Credentials
-	if err := common.Unmarshal([]byte(channel.Key), &creds); err != nil {
-		c.Writer.Write([]byte(fmt.Sprintf("Failed to decode credentials: %v\n", err)))
-		return
+	err := json.Unmarshal([]byte(channel.Key), &creds)
+	if err != nil {
+		c.Writer.Write([]byte(fmt.Sprintf("Direct Unmarshal failed: %v\n", err)))
+		
+		// Let's try to parse it by extracting the first valid JSON object using a decoder.
+		dec := json.NewDecoder(strings.NewReader(channel.Key))
+		if decErr := dec.Decode(&creds); decErr == nil {
+			c.Writer.Write([]byte("Successfully parsed first valid JSON block using Decoder!\n"))
+		} else {
+			c.Writer.Write([]byte(fmt.Sprintf("Decoder parse failed: %v\n", decErr)))
+			return
+		}
 	}
 
 	c.Writer.Write([]byte(fmt.Sprintf("Project ID: %s, Client Email: %s\n", creds.ProjectID, creds.ClientEmail)))
