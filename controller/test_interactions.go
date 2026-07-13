@@ -53,6 +53,13 @@ func TestInteractions(c *gin.Context) {
 }
 
 func testVertexChannel(c *gin.Context, channel *model.Channel) {
+	c.Writer.Write([]byte(fmt.Sprintf("Key Length: %d\n", len(channel.Key))))
+	if len(channel.Key) > 100 {
+		c.Writer.Write([]byte(fmt.Sprintf("Key Preview: %s ... %s\n", channel.Key[:50], channel.Key[len(channel.Key)-50:])))
+	} else {
+		c.Writer.Write([]byte(fmt.Sprintf("Key: %s\n", channel.Key)))
+	}
+
 	// Parse credentials
 	var creds vertex.Credentials
 	if err := common.Unmarshal([]byte(channel.Key), &creds); err != nil {
