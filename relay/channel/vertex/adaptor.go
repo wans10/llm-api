@@ -171,10 +171,11 @@ func (a *Adaptor) getRequestUrl(info *relaycommon.RelayInfo, modelName, suffix s
 func (a *Adaptor) GetRequestURL(info *relaycommon.RelayInfo) (string, error) {
 	if strings.Contains(info.RequestURLPath, "interactions") {
 		region := GetModelRegion(info.ApiVersion, info.OriginModelName)
-		version := info.ApiVersion
-		if version == "" {
-			version = OpenSourceAPIVersion // "v1beta1"
+		if region == "" || strings.Contains(region, "{") || strings.Contains(region, "\"") {
+			region = "global"
 		}
+		version := "v1beta" // Interactions API uses v1beta
+
 		if info.ChannelOtherSettings.VertexKeyType != dto.VertexKeyTypeAPIKey {
 			adc := &Credentials{}
 			if err := common.Unmarshal([]byte(info.ApiKey), adc); err != nil {
