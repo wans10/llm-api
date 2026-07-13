@@ -170,7 +170,7 @@ func (a *Adaptor) getRequestUrl(info *relaycommon.RelayInfo, modelName, suffix s
 
 func (a *Adaptor) GetRequestURL(info *relaycommon.RelayInfo) (string, error) {
 	if strings.Contains(info.RequestURLPath, "interactions") {
-		region := GetModelRegion(info.ApiVersion, info.OriginModelName)
+		region := "us-central1" // Temporary override to test us-central1 regional availability
 		if region == "" || strings.Contains(region, "{") || strings.Contains(region, "\"") {
 			region = "global"
 		}
