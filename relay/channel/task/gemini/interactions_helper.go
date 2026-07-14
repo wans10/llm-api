@@ -7,7 +7,24 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/QuantumNous/new-api/relay/channel/task/taskcommon"
 )
+
+// GetPreviousInteractionID resolves the upstream previous interaction ID.
+func GetPreviousInteractionID(info *relaycommon.RelayInfo) string {
+	if info.OriginTaskID == "" {
+		return ""
+	}
+	if decoded, err := taskcommon.DecodeLocalTaskID(info.OriginTaskID); err == nil && decoded != "" {
+		return decoded
+	}
+	if originTask, exist, err := model.GetByTaskId(info.UserId, info.OriginTaskID); err == nil && exist {
+		if originTask.PrivateData.UpstreamTaskID != "" {
+			return originTask.PrivateData.UpstreamTaskID
+		}
+	}
+	return ""
+}
 
 type interactionsResponse struct {
 	ID    string `json:"id"`

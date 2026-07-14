@@ -183,6 +183,9 @@ func (a *TaskAdaptor) BuildRequestBody(c *gin.Context, info *relaycommon.RelayIn
 			},
 			"background": true,
 		}
+		if prevID := geminitask.GetPreviousInteractionID(info); prevID != "" {
+			body["previous_interaction_id"] = prevID
+		}
 		data, err := common.Marshal(body)
 		if err != nil {
 			return nil, err
