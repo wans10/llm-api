@@ -63,6 +63,9 @@ func ResolveOriginTask(c *gin.Context, info *relaycommon.RelayInfo) *dto.TaskErr
 	if !exist {
 		return service.TaskErrorWrapperLocal(errors.New("task_origin_not_exist"), "task_not_exist", http.StatusBadRequest)
 	}
+	if originTask == nil {
+		return service.TaskErrorWrapperLocal(errors.New("origin task is nil"), "origin_task_nil", http.StatusInternalServerError)
+	}
 
 	// 从原始任务推导模型名称
 	if info.OriginModelName == "" {
