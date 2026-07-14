@@ -6,8 +6,8 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
-	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relay/channel/task/taskcommon"
+	relaycommon "github.com/QuantumNous/new-api/relay/common"
 )
 
 // GetPreviousInteractionID resolves the upstream previous interaction ID.
@@ -20,6 +20,9 @@ func GetPreviousInteractionID(info *relaycommon.RelayInfo) string {
 	}
 	if originTask, exist, err := model.GetByTaskId(info.UserId, info.OriginTaskID); err == nil && exist && originTask != nil {
 		if originTask.PrivateData.UpstreamTaskID != "" {
+			// UpstreamTaskID is always stored as EncodeLocalTaskID(rawGoogleID) by both
+			// Gemini (adaptor.go:162/179) and Vertex (adaptor.go:261/278) DoResponse.
+			// Decode it to recover the original Google interaction/operation name.
 			if decoded, err := taskcommon.DecodeLocalTaskID(originTask.PrivateData.UpstreamTaskID); err == nil && decoded != "" {
 				return decoded
 			}
@@ -30,7 +33,7 @@ func GetPreviousInteractionID(info *relaycommon.RelayInfo) string {
 }
 
 type interactionsResponse struct {
-	ID    string `json:"id"`
+	ID     string `json:"id"`
 	Status string `json:"status"`
 	Error  *struct {
 		Message string `json:"message"`
@@ -64,7 +67,7 @@ func ParseInteractionsResult(respBody []byte) (*relaycommon.TaskInfo, error) {
 	case "completed":
 		ti.Status = model.TaskStatusSuccess
 		ti.Progress = "100%"
-		
+
 		// Find video/mp4 output in steps
 		var base64Data string
 		for _, step := range op.Steps {

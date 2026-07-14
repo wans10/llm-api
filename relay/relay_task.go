@@ -63,9 +63,6 @@ func ResolveOriginTask(c *gin.Context, info *relaycommon.RelayInfo) *dto.TaskErr
 	if !exist {
 		return service.TaskErrorWrapperLocal(errors.New("task_origin_not_exist"), "task_not_exist", http.StatusBadRequest)
 	}
-	if originTask == nil {
-		return service.TaskErrorWrapperLocal(errors.New("origin task is nil"), "origin_task_nil", http.StatusInternalServerError)
-	}
 
 	// 从原始任务推导模型名称
 	if info.OriginModelName == "" {
@@ -92,7 +89,17 @@ func ResolveOriginTask(c *gin.Context, info *relaycommon.RelayInfo) *dto.TaskErr
 	}
 	info.LockedChannel = ch
 
-	if originTask.ChannelId != info.ChannelId {
+	// ResolveOriginTask is called before InitChannelMeta, so info.ChannelMeta is nil
+	// at this point. Accessing promoted fields like info.ChannelId (which compiles to
+	// info.ChannelMeta.ChannelId) causes a nil pointer dereference — the exact panic
+	// observed on 2026-07-14 at relay_task.go:92.
+	//
+	// Read the currently-assigned channelId from the gin context instead. Before any
+	// channel has been selected the value is 0, so originTask.ChannelId != 0 is always
+	// true on the first call — which is the correct behaviour: we always override the
+	// context to pin the remix to the original task's channel.
+	currentChannelId := common.GetContextKeyInt(c, constant.ContextKeyChannelId)
+	if originTask.ChannelId != currentChannelId {
 		key, _, newAPIError := ch.GetNextEnabledKey()
 		if newAPIError != nil {
 			return service.TaskErrorWrapper(newAPIError, "channel_no_available_key", newAPIError.StatusCode)
@@ -102,10 +109,12 @@ func ResolveOriginTask(c *gin.Context, info *relaycommon.RelayInfo) *dto.TaskErr
 		common.SetContextKey(c, constant.ContextKeyChannelBaseUrl, ch.GetBaseURL())
 		common.SetContextKey(c, constant.ContextKeyChannelId, originTask.ChannelId)
 
-		info.ChannelBaseUrl = ch.GetBaseURL()
-		info.ChannelId = originTask.ChannelId
-		info.ChannelType = ch.Type
-		info.ApiKey = key
+		// Do NOT write to promoted fields of ChannelMeta (ChannelId, ChannelType,
+		// ChannelBaseUrl, ApiKey) here — all four are promoted from *ChannelMeta
+		// which is nil until InitChannelMeta runs inside RelayTaskSubmit.
+		// The SetContextKey calls above are sufficient: InitChannelMeta reads
+		// ContextKeyChannelId, ContextKeyChannelType, ContextKeyChannelBaseUrl
+		// and ContextKeyChannelKey and populates all four fields correctly.
 	}
 
 	// 提取 remix 参数（时长、分辨率 → OtherRatios）
