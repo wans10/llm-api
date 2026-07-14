@@ -1,0 +1,107 @@
+package gemini
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/model"
+	relaycommon "github.com/QuantumNous/new-api/relay/common"
+)
+
+type interactionsResponse struct {
+	ID    string `json:"id"`
+	Status string `json:"status"`
+	Error  *struct {
+		Message string `json:"message"`
+	} `json:"error"`
+	Steps []struct {
+		Type    string `json:"type"`
+		Content []struct {
+			MimeType string `json:"mime_type"`
+			Data     string `json:"data"`
+			Text     string `json:"text"`
+		} `json:"content"`
+	} `json:"steps"`
+}
+
+// ParseInteractionsResult parses the Gemini Interactions API response.
+func ParseInteractionsResult(respBody []byte) (*relaycommon.TaskInfo, error) {
+	var op interactionsResponse
+	if err := common.Unmarshal(respBody, &op); err != nil {
+		return nil, fmt.Errorf("unmarshal interactions response failed: %w", err)
+	}
+
+	ti := &relaycommon.TaskInfo{}
+	if op.Error != nil && op.Error.Message != "" {
+		ti.Status = model.TaskStatusFailure
+		ti.Reason = op.Error.Message
+		ti.Progress = "100%"
+		return ti, nil
+	}
+
+	switch op.Status {
+	case "completed":
+		ti.Status = model.TaskStatusSuccess
+		ti.Progress = "100%"
+		
+		// Find video/mp4 output in steps
+		var base64Data string
+		for _, step := range op.Steps {
+			if step.Type == "model_output" {
+				for _, part := range step.Content {
+					if part.MimeType == "video/mp4" && part.Data != "" {
+						base64Data = part.Data
+						break
+					}
+				}
+			}
+		}
+
+		if base64Data != "" {
+			ti.Url = "data:video/mp4;base64," + base64Data
+		} else {
+			ti.Status = model.TaskStatusFailure
+			ti.Reason = "Video content missing in completed response"
+		}
+		return ti, nil
+
+	case "failed":
+		ti.Status = model.TaskStatusFailure
+		ti.Progress = "100%"
+		if op.Error != nil && op.Error.Message != "" {
+			ti.Reason = op.Error.Message
+		} else {
+			ti.Reason = "Unknown interactions failure"
+		}
+		return ti, nil
+
+	default: // "in_progress" or others
+		ti.Status = model.TaskStatusInProgress
+		ti.Progress = "50%"
+		return ti, nil
+	}
+}
+
+// ParseInteractionsSubmitResponse parses the initial submission response.
+type interactionsSubmitResponse struct {
+	ID     string `json:"id"`
+	Status string `json:"status"`
+	Error  *struct {
+		Message string `json:"message"`
+	} `json:"error"`
+}
+
+func ParseInteractionsSubmitResponse(respBody []byte) (string, error) {
+	var s interactionsSubmitResponse
+	if err := common.Unmarshal(respBody, &s); err != nil {
+		return "", err
+	}
+	if s.Error != nil && s.Error.Message != "" {
+		return "", fmt.Errorf("upstream error: %s", s.Error.Message)
+	}
+	if strings.TrimSpace(s.ID) == "" {
+		return "", fmt.Errorf("missing interaction id in response")
+	}
+	return s.ID, nil
+}

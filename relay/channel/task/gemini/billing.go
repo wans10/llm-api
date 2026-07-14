@@ -1,11 +1,96 @@
 package gemini
 
 import (
+	"bytes"
+	"encoding/base64"
 	"strconv"
 	"strings"
 
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/model"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/QuantumNous/new-api/types"
+	"github.com/gin-gonic/gin"
 )
+
+// ResolveGeminiOmniDuration returns the effective duration in seconds for gemini-omni-flash-preview.
+// Priority: metadata["durationSeconds"] > stdDuration > stdSeconds > default (10).
+func ResolveGeminiOmniDuration(metadata map[string]any, stdDuration int, stdSeconds string) int {
+	if metadata != nil {
+		if _, exists := metadata["durationSeconds"]; exists {
+			if d := ParseVeoDurationSeconds(metadata); d > 0 {
+				return min(d, relaycommon.MaxTaskDurationSeconds)
+			}
+		}
+	}
+	if stdDuration > 0 {
+		return min(stdDuration, relaycommon.MaxTaskDurationSeconds)
+	}
+	if s, err := strconv.Atoi(stdSeconds); err == nil && s > 0 {
+		return min(s, relaycommon.MaxTaskDurationSeconds)
+	}
+	return 10
+}
+
+// EstimateGeminiOmniBilling returns OtherRatios for gemini-omni-flash-preview pre-charge.
+func EstimateGeminiOmniBilling(c *gin.Context, info *relaycommon.RelayInfo, taskReq any) map[string]float64 {
+	req, ok := taskReq.(relaycommon.TaskSubmitReq)
+	if !ok {
+		return nil
+	}
+	seconds := ResolveGeminiOmniDuration(req.Metadata, req.Duration, req.Seconds)
+	return map[string]float64{
+		"seconds": float64(seconds),
+	}
+}
+
+// AdjustBillingOnComplete recalculates the final billing quota based on actual MP4 duration.
+func AdjustBillingOnComplete(task *model.Task, taskResult *relaycommon.TaskInfo) int {
+	modelName := task.Properties.OriginModelName
+	if modelName != "gemini-omni-flash-preview" {
+		return 0
+	}
+
+	bc := task.PrivateData.BillingContext
+	if bc == nil {
+		return 0
+	}
+
+	resultURL := taskResult.Url
+	if resultURL == "" {
+		resultURL = task.PrivateData.ResultURL
+	}
+	if !strings.HasPrefix(resultURL, "data:video/mp4;base64,") {
+		return 0
+	}
+
+	base64Str := strings.TrimPrefix(resultURL, "data:video/mp4;base64,")
+	videoBytes, err := base64.StdEncoding.DecodeString(base64Str)
+	if err != nil {
+		return 0
+	}
+
+	r := bytes.NewReader(videoBytes)
+	actualDuration, err := common.ParseMP4Duration(r)
+	if err != nil || actualDuration <= 0 {
+		return 0
+	}
+
+	// Overwrite the "seconds" ratio with the actual duration
+	ratios := make(map[string]float64)
+	for k, v := range bc.OtherRatios {
+		ratios[k] = v
+	}
+	ratios["seconds"] = actualDuration
+
+	priceData := &types.PriceData{}
+	priceData.ReplaceOtherRatios(ratios)
+
+	quotaWithRatios := priceData.ApplyOtherRatiosToFloat(bc.ModelPrice * bc.ModelRatio * bc.GroupRatio)
+	actualQuota, _ := common.QuotaFromFloatChecked(quotaWithRatios)
+
+	return actualQuota
+}
 
 // ParseVeoDurationSeconds extracts durationSeconds from metadata.
 // Returns 8 (Veo default) when not specified or invalid.

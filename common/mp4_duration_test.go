@@ -2,7 +2,11 @@ package common
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/binary"
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -90,5 +94,60 @@ func TestParseMP4DurationVersion1(t *testing.T) {
 	expected := 9.5
 	if duration != expected {
 		t.Errorf("Expected duration %f, got %f", expected, duration)
+	}
+}
+
+func TestParseMP4DurationWithRealVideo(t *testing.T) {
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatalf("Failed to get working directory: %v", err)
+	}
+	projectRoot := filepath.Dir(wd)
+	fixturePath := filepath.Join(projectRoot, "test", "fixtures", "omni_flash_completed_response.json")
+
+	fixtureBytes, err := os.ReadFile(fixturePath)
+	if err != nil {
+		t.Skipf("Skipping TestParseMP4DurationWithRealVideo: fixture file not found at %s. Error: %v", fixturePath, err)
+	}
+
+	var resp map[string]any
+	if err := json.Unmarshal(fixtureBytes, &resp); err != nil {
+		t.Fatalf("Failed to unmarshal fixture JSON: %v", err)
+	}
+
+	steps, _ := resp["steps"].([]any)
+	var base64Data string
+	for _, step := range steps {
+		sMap, _ := step.(map[string]any)
+		if sMap["type"] == "model_output" {
+			content, _ := sMap["content"].([]any)
+			for _, part := range content {
+				pMap, _ := part.(map[string]any)
+				if pMap["mime_type"] == "video/mp4" {
+					base64Data, _ = pMap["data"].(string)
+				}
+			}
+		}
+	}
+
+	if base64Data == "" {
+		t.Fatalf("Failed to find video/mp4 base64 data in fixture steps")
+	}
+
+	videoBytes, err := base64.StdEncoding.DecodeString(base64Data)
+	if err != nil {
+		t.Fatalf("Failed to decode base64 video string: %v", err)
+	}
+
+	r := bytes.NewReader(videoBytes)
+	duration, err := ParseMP4Duration(r)
+	if err != nil {
+		t.Fatalf("ParseMP4Duration on real video failed: %v", err)
+	}
+
+	t.Logf("Successfully parsed real video duration: %f seconds", duration)
+
+	if duration < 9.9 || duration > 10.1 {
+		t.Errorf("Expected duration to be around 10.0 seconds, got %f", duration)
 	}
 }

@@ -47,8 +47,11 @@ func (a *TaskAdaptor) ValidateRequestAndSetAction(c *gin.Context, info *relaycom
 // BuildRequestURL constructs the Gemini API predictLongRunning endpoint for Veo.
 func (a *TaskAdaptor) BuildRequestURL(info *relaycommon.RelayInfo) (string, error) {
 	modelName := info.UpstreamModelName
-	version := model_setting.GetGeminiVersionSetting(modelName)
+	if modelName == "gemini-omni-flash-preview" {
+		return fmt.Sprintf("%s/v1beta/interactions", a.baseURL), nil
+	}
 
+	version := model_setting.GetGeminiVersionSetting(modelName)
 	return fmt.Sprintf(
 		"%s/%s/models/%s:predictLongRunning",
 		a.baseURL,
@@ -74,6 +77,27 @@ func (a *TaskAdaptor) BuildRequestBody(c *gin.Context, info *relaycommon.RelayIn
 	req, ok := v.(relaycommon.TaskSubmitReq)
 	if !ok {
 		return nil, fmt.Errorf("unexpected task_request type")
+	}
+
+	if info.UpstreamModelName == "gemini-omni-flash-preview" {
+		aspectRatio := "16:9"
+		if req.Size == "1:1" || req.Size == "9:16" {
+			aspectRatio = req.Size
+		}
+		body := map[string]any{
+			"model": "gemini-omni-flash-preview",
+			"input": req.Prompt,
+			"response_format": map[string]any{
+				"type":         "video",
+				"aspect_ratio": aspectRatio,
+			},
+			"background": true,
+		}
+		data, err := common.Marshal(body)
+		if err != nil {
+			return nil, err
+		}
+		return bytes.NewReader(data), nil
 	}
 
 	instance := VeoInstance{Prompt: req.Prompt}
@@ -127,6 +151,21 @@ func (a *TaskAdaptor) DoResponse(c *gin.Context, resp *http.Response, info *rela
 	}
 	_ = resp.Body.Close()
 
+	if info.UpstreamModelName == "gemini-omni-flash-preview" {
+		id, err := ParseInteractionsSubmitResponse(responseBody)
+		if err != nil {
+			return "", nil, service.TaskErrorWrapper(err, "parse_submit_response_failed", http.StatusInternalServerError)
+		}
+		taskID = taskcommon.EncodeLocalTaskID(id)
+		ov := dto.NewOpenAIVideo()
+		ov.ID = info.PublicTaskID
+		ov.TaskID = info.PublicTaskID
+		ov.CreatedAt = time.Now().Unix()
+		ov.Model = info.OriginModelName
+		c.JSON(http.StatusOK, ov)
+		return taskID, responseBody, nil
+	}
+
 	var s submitResponse
 	if err := common.Unmarshal(responseBody, &s); err != nil {
 		return "", nil, service.TaskErrorWrapper(err, "unmarshal_response_failed", http.StatusInternalServerError)
@@ -151,6 +190,7 @@ func (a *TaskAdaptor) GetModelList() []string {
 		"veo-3.1-generate-preview",
 		"veo-3.1-fast-generate-preview",
 		"veo-3.1-lite-generate-preview",
+		"gemini-omni-flash-preview",
 	}
 }
 
@@ -169,6 +209,10 @@ func (a *TaskAdaptor) EstimateBilling(c *gin.Context, info *relaycommon.RelayInf
 		return nil
 	}
 
+	if info.UpstreamModelName == "gemini-omni-flash-preview" {
+		return EstimateGeminiOmniBilling(c, info, req)
+	}
+
 	seconds := ResolveVeoDuration(req.Metadata, req.Duration, req.Seconds)
 	resolution := ResolveVeoResolution(req.Metadata, req.Size)
 	resRatio := VeoResolutionRatio(info.UpstreamModelName, resolution)
@@ -179,7 +223,11 @@ func (a *TaskAdaptor) EstimateBilling(c *gin.Context, info *relaycommon.RelayInf
 	}
 }
 
-// FetchTask polls task status via the Gemini operations GET endpoint.
+func (a *TaskAdaptor) AdjustBillingOnComplete(task *model.Task, taskResult *relaycommon.TaskInfo) int {
+	return AdjustBillingOnComplete(task, taskResult)
+}
+
+// FetchTask polls task status via the Gemini operations GET endpoint or Interactions GET endpoint.
 func (a *TaskAdaptor) FetchTask(baseUrl, key string, body map[string]any, proxy string) (*http.Response, error) {
 	taskID, ok := body["task_id"].(string)
 	if !ok {
@@ -191,8 +239,14 @@ func (a *TaskAdaptor) FetchTask(baseUrl, key string, body map[string]any, proxy 
 		return nil, fmt.Errorf("decode task_id failed: %w", err)
 	}
 
-	version := model_setting.GetGeminiVersionSetting("default")
-	url := fmt.Sprintf("%s/%s/%s", baseUrl, version, upstreamName)
+	var url string
+	if strings.HasPrefix(upstreamName, "video-") {
+		// Gemini Omni Flash interaction polling
+		url = fmt.Sprintf("%s/v1beta/interactions/%s", baseUrl, upstreamName)
+	} else {
+		version := model_setting.GetGeminiVersionSetting("default")
+		url = fmt.Sprintf("%s/%s/%s", baseUrl, version, upstreamName)
+	}
 
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
@@ -210,6 +264,10 @@ func (a *TaskAdaptor) FetchTask(baseUrl, key string, body map[string]any, proxy 
 }
 
 func (a *TaskAdaptor) ParseTaskResult(respBody []byte) (*relaycommon.TaskInfo, error) {
+	if strings.Contains(string(respBody), `"object":"interaction"`) {
+		return ParseInteractionsResult(respBody)
+	}
+
 	var op operationResponse
 	if err := common.Unmarshal(respBody, &op); err != nil {
 		return nil, fmt.Errorf("unmarshal operation response failed: %w", err)
