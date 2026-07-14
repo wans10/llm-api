@@ -92,6 +92,15 @@ func (a *TaskAdaptor) BuildRequestURL(info *relaycommon.RelayInfo) (string, erro
 		modelName = "veo-3.0-generate-001"
 	}
 
+	if modelName == "gemini-omni-flash-preview" {
+		region := "global"
+		baseURL := "https://aiplatform.googleapis.com"
+		if a.baseURL != "" {
+			baseURL = a.baseURL
+		}
+		return fmt.Sprintf("%s/v1beta1/projects/%s/locations/%s/interactions", baseURL, adc.ProjectID, region), nil
+	}
+
 	region := vertexcore.GetModelRegion(info.ApiVersion, modelName)
 	if strings.TrimSpace(region) == "" {
 		region = "global"
@@ -119,6 +128,10 @@ func (a *TaskAdaptor) BuildRequestHeader(c *gin.Context, req *http.Request, info
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("x-goog-user-project", adc.ProjectID)
+
+	if info != nil && info.UpstreamModelName == "gemini-omni-flash-preview" {
+		req.Header.Set("Api-Revision", "2026-05-20")
+	}
 	return nil
 }
 
@@ -130,6 +143,10 @@ func (a *TaskAdaptor) EstimateBilling(c *gin.Context, info *relaycommon.RelayInf
 	}
 	req := v.(relaycommon.TaskSubmitReq)
 
+	if info.UpstreamModelName == "gemini-omni-flash-preview" {
+		return geminitask.EstimateGeminiOmniBilling(c, info, req)
+	}
+
 	seconds := geminitask.ResolveVeoDuration(req.Metadata, req.Duration, req.Seconds)
 	resolution := geminitask.ResolveVeoResolution(req.Metadata, req.Size)
 	resRatio := geminitask.VeoResolutionRatio(info.UpstreamModelName, resolution)
@@ -140,6 +157,10 @@ func (a *TaskAdaptor) EstimateBilling(c *gin.Context, info *relaycommon.RelayInf
 	}
 }
 
+func (a *TaskAdaptor) AdjustBillingOnComplete(task *model.Task, taskResult *relaycommon.TaskInfo) int {
+	return geminitask.AdjustBillingOnComplete(task, taskResult)
+}
+
 // BuildRequestBody converts request into Vertex specific format.
 func (a *TaskAdaptor) BuildRequestBody(c *gin.Context, info *relaycommon.RelayInfo) (io.Reader, error) {
 	v, ok := c.Get("task_request")
@@ -147,6 +168,27 @@ func (a *TaskAdaptor) BuildRequestBody(c *gin.Context, info *relaycommon.RelayIn
 		return nil, fmt.Errorf("request not found in context")
 	}
 	req := v.(relaycommon.TaskSubmitReq)
+
+	if info.UpstreamModelName == "gemini-omni-flash-preview" {
+		aspectRatio := "16:9"
+		if req.Size == "1:1" || req.Size == "9:16" {
+			aspectRatio = req.Size
+		}
+		body := map[string]any{
+			"model": "gemini-omni-flash-preview",
+			"input": req.Prompt,
+			"response_format": map[string]any{
+				"type":         "video",
+				"aspect_ratio": aspectRatio,
+			},
+			"background": true,
+		}
+		data, err := common.Marshal(body)
+		if err != nil {
+			return nil, err
+		}
+		return bytes.NewReader(data), nil
+	}
 
 	instance := geminitask.VeoInstance{Prompt: req.Prompt}
 	if img := geminitask.ExtractMultipartImage(c, info); img != nil {
@@ -199,6 +241,21 @@ func (a *TaskAdaptor) DoResponse(c *gin.Context, resp *http.Response, info *rela
 	}
 	_ = resp.Body.Close()
 
+	if info.UpstreamModelName == "gemini-omni-flash-preview" {
+		id, err := geminitask.ParseInteractionsSubmitResponse(responseBody)
+		if err != nil {
+			return "", nil, service.TaskErrorWrapper(err, "parse_submit_response_failed", http.StatusInternalServerError)
+		}
+		taskID = taskcommon.EncodeLocalTaskID(id)
+		ov := dto.NewOpenAIVideo()
+		ov.ID = info.PublicTaskID
+		ov.TaskID = info.PublicTaskID
+		ov.CreatedAt = time.Now().Unix()
+		ov.Model = info.OriginModelName
+		c.JSON(http.StatusOK, ov)
+		return taskID, responseBody, nil
+	}
+
 	var s submitResponse
 	if err := common.Unmarshal(responseBody, &s); err != nil {
 		return "", nil, service.TaskErrorWrapper(err, "unmarshal_response_failed", http.StatusInternalServerError)
@@ -223,6 +280,7 @@ func (a *TaskAdaptor) GetModelList() []string {
 		"veo-3.1-generate-preview",
 		"veo-3.1-fast-generate-preview",
 		"veo-3.1-lite-generate-preview",
+		"gemini-omni-flash-preview",
 	}
 }
 func (a *TaskAdaptor) GetChannelName() string { return "vertex" }
@@ -253,6 +311,40 @@ func (a *TaskAdaptor) FetchTask(baseUrl, key string, body map[string]any, proxy 
 	if err != nil {
 		return nil, fmt.Errorf("decode task_id failed: %w", err)
 	}
+
+	adc := &vertexcore.Credentials{}
+	if err := common.Unmarshal([]byte(key), adc); err != nil {
+		return nil, fmt.Errorf("failed to decode credentials: %w", err)
+	}
+	token, err := vertexcore.AcquireAccessToken(*adc, proxy)
+	if err != nil {
+		return nil, fmt.Errorf("failed to acquire access token: %w", err)
+	}
+
+	if strings.HasPrefix(upstreamName, "video-") {
+		// Gemini Omni Flash interaction polling URL
+		region := "global"
+		baseURL := "https://aiplatform.googleapis.com"
+		if baseUrl != "" {
+			baseURL = baseUrl
+		}
+		url := fmt.Sprintf("%s/v1beta1/projects/%s/locations/%s/interactions/%s", baseURL, adc.ProjectID, region, upstreamName)
+		req, err := http.NewRequest(http.MethodGet, url, nil)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Accept", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("Api-Revision", "2026-05-20")
+		req.Header.Set("x-goog-user-project", adc.ProjectID)
+		
+		client, err := service.GetHttpClientWithProxy(proxy)
+		if err != nil {
+			return nil, fmt.Errorf("new proxy http client failed: %w", err)
+		}
+		return client.Do(req)
+	}
+
 	url, err := buildFetchOperationURL(baseUrl, upstreamName)
 	if err != nil {
 		return nil, err
@@ -261,14 +353,6 @@ func (a *TaskAdaptor) FetchTask(baseUrl, key string, body map[string]any, proxy 
 	data, err := common.Marshal(payload)
 	if err != nil {
 		return nil, err
-	}
-	adc := &vertexcore.Credentials{}
-	if err := common.Unmarshal([]byte(key), adc); err != nil {
-		return nil, fmt.Errorf("failed to decode credentials: %w", err)
-	}
-	token, err := vertexcore.AcquireAccessToken(*adc, proxy)
-	if err != nil {
-		return nil, fmt.Errorf("failed to acquire access token: %w", err)
 	}
 	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(data))
 	if err != nil {
@@ -286,6 +370,10 @@ func (a *TaskAdaptor) FetchTask(baseUrl, key string, body map[string]any, proxy 
 }
 
 func (a *TaskAdaptor) ParseTaskResult(respBody []byte) (*relaycommon.TaskInfo, error) {
+	if strings.Contains(string(respBody), `"object":"interaction"`) {
+		return geminitask.ParseInteractionsResult(respBody)
+	}
+
 	var op operationResponse
 	if err := common.Unmarshal(respBody, &op); err != nil {
 		return nil, fmt.Errorf("unmarshal operation response failed: %w", err)
