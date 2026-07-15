@@ -88,6 +88,7 @@ func AdjustBillingOnComplete(task *model.Task, taskResult *relaycommon.TaskInfo)
 		// 根据标准文本计费公式：quota = (promptTokens + (completionTokens + thoughtTokens) * completionRatio) * modelRatio * groupRatio
 		quotaFloat := (float64(promptTokens) + float64(completionTokens+thoughtTokens)*bc.CompletionRatio) * bc.ModelRatio * bc.GroupRatio
 		actualQuota, _ := common.QuotaFromFloatChecked(quotaFloat)
+		taskResult.BillingAdjustReason = "token"
 		return actualQuota
 	}
 
@@ -123,6 +124,7 @@ func AdjustBillingOnComplete(task *model.Task, taskResult *relaycommon.TaskInfo)
 
 	quotaFloat := (float64(promptTokens) + float64(completionTokens+thoughtTokens)*bc.CompletionRatio) * bc.ModelRatio * bc.GroupRatio
 	actualQuota, _ := common.QuotaFromFloatChecked(quotaFloat)
+	taskResult.BillingAdjustReason = "mvhd"
 
 	return actualQuota
 }
