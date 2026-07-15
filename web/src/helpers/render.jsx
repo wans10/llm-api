@@ -2078,7 +2078,7 @@ export function renderModelPrice(opts) {
 export function renderLogContent(opts) {
   const {
     model_ratio: modelRatio,
-    completion_ratio: completionRatio,
+    completion_ratio: _completionRatio,
     model_price: modelPrice = -1,
     group_ratio: groupRatio,
     user_group_ratio,
@@ -2090,7 +2090,10 @@ export function renderLogContent(opts) {
     file_search: fileSearch = false,
     file_search_call_count: fileSearchCallCount = 0,
     displayMode = 'price',
+    is_task: isTask = false,
+    seconds,
   } = opts;
+  const completionRatio = _completionRatio ?? 0;
   const {
     ratio,
     label: ratioLabel,
@@ -2101,6 +2104,20 @@ export function renderLogContent(opts) {
   const { symbol, rate } = getCurrencyConfig();
 
   if (isPriceDisplayMode(displayMode, modelPrice)) {
+    if (isTask) {
+      const price = modelPrice !== -1 ? modelPrice : modelRatio * 0.5;
+      const key = (seconds !== undefined && seconds !== null)
+        ? '模型价格 {{symbol}}{{price}} / 秒'
+        : '模型价格 {{symbol}}{{price}} / 次';
+      return joinBillingSummary([
+        i18next.t(key, {
+          symbol,
+          price: (price * rate).toFixed(6),
+        }),
+        getGroupRatioText(groupRatio, user_group_ratio),
+      ]);
+    }
+
     if (modelPrice !== -1) {
       return joinBillingSummary([
         i18next.t('模型价格 {{symbol}}{{price}} / 次', {
@@ -2157,6 +2174,23 @@ export function renderLogContent(opts) {
     );
     parts.push(getGroupRatioText(groupRatio, user_group_ratio));
     return joinBillingSummary(parts);
+  }
+
+  if (isTask) {
+    if (seconds !== undefined && seconds !== null) {
+      return i18next.t('模型倍率 {{modelRatio}}，时间 {{seconds}} 秒，{{ratioType}} {{ratio}}', {
+        modelRatio,
+        seconds,
+        ratioType: ratioLabel,
+        ratio,
+      });
+    } else {
+      return i18next.t('模型倍率 {{modelRatio}}，{{ratioType}} {{ratio}}', {
+        modelRatio,
+        ratioType: ratioLabel,
+        ratio,
+      });
+    }
   }
 
   if (modelPrice !== -1) {
@@ -3153,7 +3187,7 @@ export function renderClaudeModelPrice(opts) {
 export function renderClaudeLogContent(opts) {
   const {
     model_ratio: modelRatio,
-    completion_ratio: completionRatio,
+    completion_ratio: _completionRatio,
     model_price: modelPrice = -1,
     group_ratio: _groupRatio,
     user_group_ratio,
@@ -3165,6 +3199,7 @@ export function renderClaudeLogContent(opts) {
     cache_creation_ratio_1h: cacheCreationRatio1h = 1.0,
     displayMode = 'price',
   } = opts;
+  const completionRatio = _completionRatio ?? 0;
   const { ratio: effectiveGroupRatio, label: ratioLabel } = getEffectiveRatio(
     _groupRatio,
     user_group_ratio,

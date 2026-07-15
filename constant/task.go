@@ -13,6 +13,7 @@ const (
 
 	TaskActionGenerate          = "generate"
 	TaskActionTextGenerate      = "textGenerate"
+	TaskActionVideoGenerate      = "videoGenerate"
 	TaskActionFirstTailGenerate = "firstTailGenerate"
 	TaskActionReferenceGenerate = "referenceGenerate"
 	TaskActionRemix             = "remixGenerate"

@@ -86,7 +86,13 @@ func AdjustBillingOnComplete(task *model.Task, taskResult *relaycommon.TaskInfo)
 	priceData := &types.PriceData{}
 	priceData.ReplaceOtherRatios(ratios)
 
-	quotaWithRatios := priceData.ApplyOtherRatiosToFloat(bc.ModelPrice * bc.ModelRatio * bc.GroupRatio)
+	var basePrice float64
+	if bc.ModelPrice > 0 {
+		basePrice = bc.ModelPrice
+	} else {
+		basePrice = bc.ModelRatio / 2
+	}
+	quotaWithRatios := priceData.ApplyOtherRatiosToFloat(basePrice * common.QuotaPerUnit * bc.GroupRatio)
 	actualQuota, _ := common.QuotaFromFloatChecked(quotaWithRatios)
 
 	return actualQuota

@@ -109,6 +109,14 @@ func ResolveOriginTask(c *gin.Context, info *relaycommon.RelayInfo) *dto.TaskErr
 		common.SetContextKey(c, constant.ContextKeyChannelBaseUrl, ch.GetBaseURL())
 		common.SetContextKey(c, constant.ContextKeyChannelId, originTask.ChannelId)
 
+		// TODO: ContextKeyChannelIsMultiKey and ContextKeyChannelMultiKeyIndex are
+		// not updated here during channel override. In a multi-key channel setup,
+		// this omission could cause downstream components (like logging/metrics in
+		// controller/relay.go or distributor middleware) to read stale multi-key
+		// status from a previously-assigned channel in the context, potentially
+		// leading to key tracking inaccuracies. Consider passing the returned key index
+		// from GetNextEnabledKey() above into SetContextKey.
+
 		// Do NOT write to promoted fields of ChannelMeta (ChannelId, ChannelType,
 		// ChannelBaseUrl, ApiKey) here — all four are promoted from *ChannelMeta
 		// which is nil until InitChannelMeta runs inside RelayTaskSubmit.
