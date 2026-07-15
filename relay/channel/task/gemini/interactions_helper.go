@@ -32,9 +32,17 @@ func GetPreviousInteractionID(info *relaycommon.RelayInfo) string {
 	return ""
 }
 
+type interactionsUsage struct {
+	TotalInputTokens   int `json:"total_input_tokens"`
+	TotalOutputTokens  int `json:"total_output_tokens"`
+	TotalThoughtTokens int `json:"total_thought_tokens"`
+	TotalTokens        int `json:"total_tokens"`
+}
+
 type interactionsResponse struct {
-	ID     string `json:"id"`
-	Status string `json:"status"`
+	ID     string             `json:"id"`
+	Status string             `json:"status"`
+	Usage  *interactionsUsage `json:"usage,omitempty"`
 	Error  *struct {
 		Message string `json:"message"`
 	} `json:"error"`
@@ -67,6 +75,13 @@ func ParseInteractionsResult(respBody []byte) (*relaycommon.TaskInfo, error) {
 	case "completed":
 		ti.Status = model.TaskStatusSuccess
 		ti.Progress = "100%"
+
+		if op.Usage != nil {
+			ti.PromptTokens = op.Usage.TotalInputTokens
+			ti.CompletionTokens = op.Usage.TotalOutputTokens
+			ti.ThoughtTokens = op.Usage.TotalThoughtTokens
+			ti.TotalTokens = op.Usage.TotalTokens
+		}
 
 		// Find video/mp4 output in steps
 		var base64Data string

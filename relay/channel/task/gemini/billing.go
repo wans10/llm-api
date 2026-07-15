@@ -9,7 +9,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
-	"github.com/QuantumNous/new-api/types"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/gin-gonic/gin"
 )
 
@@ -39,12 +39,35 @@ func EstimateGeminiOmniBilling(c *gin.Context, info *relaycommon.RelayInfo, task
 		return nil
 	}
 	seconds := ResolveGeminiOmniDuration(req.Metadata, req.Duration, req.Seconds)
+	if seconds <= 0 {
+		seconds = 10
+	}
+
+	promptTokens := info.GetEstimatePromptTokens()
+	if promptTokens <= 0 {
+		promptTokens = 62 // Fallback default prompt tokens
+	}
+	completionTokens := seconds * 5792
+	completionRatio := ratio_setting.GetCompletionRatio(info.OriginModelName)
+	modelRatio := info.PriceData.ModelRatio
+	groupRatio := info.PriceData.GroupRatioInfo.GroupRatio
+
+	// Calculate exact pre-consume quota using the standard token billing formula
+	targetQuotaFloat := (float64(promptTokens) + float64(completionTokens)*completionRatio) * modelRatio * groupRatio
+	targetQuota, _ := common.QuotaFromFloatChecked(targetQuotaFloat)
+
+	// Since step 6 in relay_task.go will multiply info.PriceData.Quota by the returned "seconds" ratio,
+	// we pre-divide by seconds to align the final quota perfectly with our targetQuota.
+	info.PriceData.Quota = int(float64(targetQuota) / float64(seconds))
+
 	return map[string]float64{
 		"seconds": float64(seconds),
 	}
 }
 
-// AdjustBillingOnComplete recalculates the final billing quota based on actual MP4 duration.
+// AdjustBillingOnComplete recalculates the final billing quota.
+// Main path: Directly bills using usage tokens (total_input_tokens, total_output_tokens, and total_thought_tokens).
+// Fallback path: Decodes the MP4 file, parses the mvhd duration, and calculates billing on actual seconds.
 func AdjustBillingOnComplete(task *model.Task, taskResult *relaycommon.TaskInfo) int {
 	modelName := task.Properties.OriginModelName
 	if modelName != "gemini-omni-flash-preview" {
@@ -56,6 +79,19 @@ func AdjustBillingOnComplete(task *model.Task, taskResult *relaycommon.TaskInfo)
 		return 0
 	}
 
+	// 1. 主路径：若任务执行结果中返回了真实的 usage tokens 字段，直接采用 token 计费
+	if taskResult.PromptTokens > 0 || taskResult.CompletionTokens > 0 {
+		promptTokens := taskResult.PromptTokens
+		completionTokens := taskResult.CompletionTokens
+		thoughtTokens := taskResult.ThoughtTokens
+
+		// 根据标准文本计费公式：quota = (promptTokens + (completionTokens + thoughtTokens) * completionRatio) * modelRatio * groupRatio
+		quotaFloat := (float64(promptTokens) + float64(completionTokens+thoughtTokens)*bc.CompletionRatio) * bc.ModelRatio * bc.GroupRatio
+		actualQuota, _ := common.QuotaFromFloatChecked(quotaFloat)
+		return actualQuota
+	}
+
+	// 2. 兜底路径：若缺失 usage 字段，则采用解码 MP4 容器 mvhd 头获取视频时长进行结算
 	resultURL := taskResult.Url
 	if resultURL == "" {
 		resultURL = task.PrivateData.ResultURL
@@ -76,24 +112,17 @@ func AdjustBillingOnComplete(task *model.Task, taskResult *relaycommon.TaskInfo)
 		return 0
 	}
 
-	// Overwrite the "seconds" ratio with the actual duration
-	ratios := make(map[string]float64)
-	for k, v := range bc.OtherRatios {
-		ratios[k] = v
+	// 统一以 token 方式重新计费：将实际时长转换为估计的 completion tokens，代入 token 计费公式
+	promptTokens := bc.PromptTokens
+	if promptTokens <= 0 {
+		// 兼容历史老数据：此值为已知近似值，因为 promptTokens 占总额比例极小（约 0.1%），对实际结算金额影响可以忽略。
+		promptTokens = 62
 	}
-	ratios["seconds"] = actualDuration
+	completionTokens := int(actualDuration * 5792)
+	thoughtTokens := 0
 
-	priceData := &types.PriceData{}
-	priceData.ReplaceOtherRatios(ratios)
-
-	var basePrice float64
-	if bc.ModelPrice > 0 {
-		basePrice = bc.ModelPrice
-	} else {
-		basePrice = bc.ModelRatio / 2
-	}
-	quotaWithRatios := priceData.ApplyOtherRatiosToFloat(basePrice * common.QuotaPerUnit * bc.GroupRatio)
-	actualQuota, _ := common.QuotaFromFloatChecked(quotaWithRatios)
+	quotaFloat := (float64(promptTokens) + float64(completionTokens+thoughtTokens)*bc.CompletionRatio) * bc.ModelRatio * bc.GroupRatio
+	actualQuota, _ := common.QuotaFromFloatChecked(quotaFloat)
 
 	return actualQuota
 }
