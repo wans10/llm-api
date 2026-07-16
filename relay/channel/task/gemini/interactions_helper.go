@@ -15,8 +15,10 @@ func GetPreviousInteractionID(info *relaycommon.RelayInfo) string {
 	if info == nil || info.OriginTaskID == "" {
 		return ""
 	}
-	if decoded, err := taskcommon.DecodeLocalTaskID(info.OriginTaskID); err == nil && decoded != "" {
-		return decoded
+	if !strings.HasPrefix(info.OriginTaskID, "task_") {
+		if decoded, err := taskcommon.DecodeLocalTaskID(info.OriginTaskID); err == nil && decoded != "" {
+			return decoded
+		}
 	}
 	if originTask, exist, err := model.GetByTaskId(info.UserId, info.OriginTaskID); err == nil && exist && originTask != nil {
 		if originTask.PrivateData.UpstreamTaskID != "" {

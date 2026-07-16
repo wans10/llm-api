@@ -6,11 +6,14 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	taskcommon "github.com/QuantumNous/new-api/relay/channel/task/taskcommon"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
@@ -359,4 +362,53 @@ func TestGeminiOmniFlashPreConsume_RelayTaskFlow(t *testing.T) {
 	// targetQuota = (62 + 57920 * 11.666667) * 0.75 * 1.0 = 506846
 	// 预扣先除10所得 base Quota = 50684. 乘回 10.0 => 506840
 	assert.Equal(t, 506840, info.PriceData.Quota)
+}
+
+func setupBillingTestDB(t *testing.T) func() {
+	t.Helper()
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	require.NoError(t, err)
+	require.NoError(t, db.AutoMigrate(&model.Task{}))
+	old := model.DB
+	model.DB = db
+	return func() { model.DB = old }
+}
+
+func TestGetPreviousInteractionID(t *testing.T) {
+	teardown := setupBillingTestDB(t)
+	defer teardown()
+
+	// Case 1: info.OriginTaskID has no "task_" prefix (direct base64-encoded upstream ID)
+	rawUpstreamID := "interactions/video-12345"
+	encodedUpstreamID := taskcommon.EncodeLocalTaskID(rawUpstreamID)
+	infoDirect := &relaycommon.RelayInfo{
+		TaskRelayInfo: &relaycommon.TaskRelayInfo{
+			OriginTaskID: encodedUpstreamID,
+		},
+	}
+	assert.Equal(t, rawUpstreamID, GetPreviousInteractionID(infoDirect), "Should decode direct upstream ID when no task_ prefix is present")
+
+	// Case 2: info.OriginTaskID has "task_" prefix (local public ID)
+	localTaskID := "task_1234567890abcdef1234567890abcdef"
+	infoLocal := &relaycommon.RelayInfo{
+		TaskRelayInfo: &relaycommon.TaskRelayInfo{
+			OriginTaskID: localTaskID,
+		},
+	}
+	infoLocal.UserId = 100
+
+	// First, if task doesn't exist in DB, it should return empty
+	assert.Empty(t, GetPreviousInteractionID(infoLocal), "Should return empty when local task ID is not in DB")
+
+	// Now insert the task referencing that channel in GORM DB
+	dbTask := &model.Task{
+		TaskID: localTaskID,
+		UserId: 100,
+		Status: model.TaskStatusSuccess,
+	}
+	dbTask.PrivateData.UpstreamTaskID = encodedUpstreamID
+	require.NoError(t, model.DB.Create(dbTask).Error)
+
+	// Now it should fetch from DB, decode UpstreamTaskID, and return it
+	assert.Equal(t, rawUpstreamID, GetPreviousInteractionID(infoLocal), "Should fetch task from DB and decode its UpstreamTaskID when task_ prefix is present")
 }
