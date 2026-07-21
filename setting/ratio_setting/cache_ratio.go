@@ -85,6 +85,13 @@ var defaultCacheRatio = map[string]float64{
 	"claude-fable-5-high":                 0.1,
 	"claude-fable-5-medium":               0.1,
 	"claude-fable-5-low":                  0.1,
+	"claude-sonnet-5":                     0.1,
+	"claude-sonnet-5-thinking":            0.1,
+	"claude-sonnet-5-max":                 0.1,
+	"claude-sonnet-5-xhigh":               0.1,
+	"claude-sonnet-5-high":                0.1,
+	"claude-sonnet-5-medium":              0.1,
+	"claude-sonnet-5-low":                 0.1,
 }
 
 var defaultCreateCacheRatio = map[string]float64{
@@ -137,6 +144,13 @@ var defaultCreateCacheRatio = map[string]float64{
 	"claude-fable-5-high":                 1.25,
 	"claude-fable-5-medium":               1.25,
 	"claude-fable-5-low":                  1.25,
+	"claude-sonnet-5":                     1.25,
+	"claude-sonnet-5-thinking":            1.25,
+	"claude-sonnet-5-max":                 1.25,
+	"claude-sonnet-5-xhigh":               1.25,
+	"claude-sonnet-5-high":                1.25,
+	"claude-sonnet-5-medium":              1.25,
+	"claude-sonnet-5-low":                 1.25,
 }
 
 //var defaultCreateCacheRatio = map[string]float64{}
