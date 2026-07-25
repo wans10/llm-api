@@ -57,7 +57,8 @@ func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 			strings.HasPrefix(request.Model, "claude-opus-4-7") ||
 			strings.HasPrefix(request.Model, "claude-opus-4-8") ||
 			strings.HasPrefix(request.Model, "claude-fable-5") ||
-			strings.HasPrefix(request.Model, "claude-sonnet-5")) {
+			strings.HasPrefix(request.Model, "claude-sonnet-5") ||
+			strings.HasPrefix(request.Model, "claude-opus-5")) {
 		request.Model = baseModel
 		request.Thinking = &dto.Thinking{
 			Type: "adaptive",
@@ -66,7 +67,8 @@ func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 		if strings.HasPrefix(request.Model, "claude-opus-4-7") ||
 			strings.HasPrefix(request.Model, "claude-opus-4-8") ||
 			strings.HasPrefix(request.Model, "claude-fable-5") ||
-			strings.HasPrefix(request.Model, "claude-sonnet-5") {
+			strings.HasPrefix(request.Model, "claude-sonnet-5") ||
+			strings.HasPrefix(request.Model, "claude-opus-5") {
 			// Opus 4.7/4.8 reject non-default temperature/top_p/top_k with 400
 			// and defaults display to "omitted"; restore the 4.6 visible summary.
 			request.Thinking.Display = "summarized"
@@ -84,7 +86,8 @@ func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 			if strings.HasPrefix(baseModel, "claude-opus-4-7") ||
 				strings.HasPrefix(baseModel, "claude-opus-4-8") ||
 				strings.HasPrefix(baseModel, "claude-fable-5") ||
-				strings.HasPrefix(baseModel, "claude-sonnet-5") {
+				strings.HasPrefix(baseModel, "claude-sonnet-5") ||
+				strings.HasPrefix(baseModel, "claude-opus-5") {
 				// Opus 4.7/4.8 reject thinking.type="enabled"; use adaptive at high effort.
 				request.Thinking = &dto.Thinking{Type: "adaptive", Display: "summarized"}
 				request.OutputConfig = json.RawMessage(`{"effort":"high"}`)

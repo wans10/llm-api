@@ -54,6 +54,13 @@ var ModelList = []string{
 	"claude-sonnet-5-medium",
 	"claude-sonnet-5-low",
 	"claude-sonnet-5-thinking",
+	"claude-opus-5",
+	"claude-opus-5-max",
+	"claude-opus-5-xhigh",
+	"claude-opus-5-high",
+	"claude-opus-5-medium",
+	"claude-opus-5-low",
+	"claude-opus-5-thinking",
 }
 
 var ChannelName = "claude"

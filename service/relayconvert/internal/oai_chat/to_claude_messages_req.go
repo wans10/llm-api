@@ -132,7 +132,8 @@ func OpenAIChatRequestToClaudeMessages(c *gin.Context, textRequest dto.GeneralOp
 			strings.HasPrefix(textRequest.Model, "claude-opus-4-7") ||
 			strings.HasPrefix(textRequest.Model, "claude-opus-4-8") ||
 			strings.HasPrefix(textRequest.Model, "claude-fable-5") ||
-			strings.HasPrefix(textRequest.Model, "claude-sonnet-5")) {
+			strings.HasPrefix(textRequest.Model, "claude-sonnet-5") ||
+			strings.HasPrefix(textRequest.Model, "claude-opus-5")) {
 		claudeRequest.Model = baseModel
 		claudeRequest.Thinking = &dto.Thinking{
 			Type: "adaptive",
@@ -141,7 +142,8 @@ func OpenAIChatRequestToClaudeMessages(c *gin.Context, textRequest dto.GeneralOp
 		if strings.HasPrefix(baseModel, "claude-opus-4-7") ||
 			strings.HasPrefix(baseModel, "claude-opus-4-8") ||
 			strings.HasPrefix(baseModel, "claude-fable-5") ||
-			strings.HasPrefix(baseModel, "claude-sonnet-5") {
+			strings.HasPrefix(baseModel, "claude-sonnet-5") ||
+			strings.HasPrefix(baseModel, "claude-opus-5") {
 			claudeRequest.Thinking.Display = "summarized"
 			claudeRequest.Temperature = nil
 			claudeRequest.TopP = nil
@@ -157,7 +159,8 @@ func OpenAIChatRequestToClaudeMessages(c *gin.Context, textRequest dto.GeneralOp
 		if strings.HasPrefix(trimmedModel, "claude-opus-4-7") ||
 			strings.HasPrefix(trimmedModel, "claude-opus-4-8") ||
 			strings.HasPrefix(trimmedModel, "claude-fable-5") ||
-			strings.HasPrefix(trimmedModel, "claude-sonnet-5") {
+			strings.HasPrefix(trimmedModel, "claude-sonnet-5") ||
+			strings.HasPrefix(trimmedModel, "claude-opus-5") {
 			claudeRequest.Thinking = &dto.Thinking{Type: "adaptive", Display: "summarized"}
 			claudeRequest.OutputConfig = json.RawMessage(`{"effort":"high"}`)
 			claudeRequest.Temperature = nil

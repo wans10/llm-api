@@ -48,6 +48,7 @@ var claudeModelMap = map[string]string{
 	"claude-opus-4-8":            "claude-opus-4-8",
 	"claude-fable-5":             "claude-fable-5",
 	"claude-sonnet-5":            "claude-sonnet-5",
+	"claude-opus-5":              "claude-opus-5",
 }
 
 const anthropicVersion = "vertex-2023-10-16"
