@@ -34,7 +34,13 @@ func updateVideoTaskAll(ctx context.Context, platform constant.TaskPlatform, cha
 	}
 	cacheGetChannel, err := model.CacheGetChannel(channelId)
 	if err != nil {
-		errUpdate := model.TaskBulkUpdate(taskIds, map[string]any{
+		ids := make([]int64, 0, len(taskM))
+		for _, t := range taskM {
+			if t != nil && t.ID > 0 {
+				ids = append(ids, t.ID)
+			}
+		}
+		errUpdate := model.TaskBulkUpdateByID(ids, map[string]any{
 			"fail_reason": fmt.Sprintf("Failed to get channel info, channel ID: %d", channelId),
 			"status":      "FAILURE",
 			"progress":    "100%",
