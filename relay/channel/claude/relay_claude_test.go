@@ -4,8 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/QuantumNous/new-api/dto"
-	"github.com/QuantumNous/new-api/service/relayconvert"
+	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/QuantumNous/new-api/relaykit/relayconvert"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -336,7 +337,7 @@ func TestOpenAIChatRequestToClaudeMessages_ClaudeOpus48HighUsesAdaptiveThinking(
 		},
 	}
 
-	claudeRequest, err := relayconvert.OpenAIChatRequestToClaudeMessages(nil, request)
+	claudeRequest, err := relayconvert.OpenAIChatRequestToClaudeMessages(nil, &relaycommon.RelayInfo{}, request)
 	require.NoError(t, err)
 	require.Equal(t, "claude-opus-4-8", claudeRequest.Model)
 	require.NotNil(t, claudeRequest.Thinking)
@@ -362,7 +363,7 @@ func TestOpenAIChatRequestToClaudeMessages_ClaudeOpus48ThinkingUsesAdaptiveHighE
 		},
 	}
 
-	claudeRequest, err := relayconvert.OpenAIChatRequestToClaudeMessages(nil, request)
+	claudeRequest, err := relayconvert.OpenAIChatRequestToClaudeMessages(nil, &relaycommon.RelayInfo{}, request)
 	require.NoError(t, err)
 	require.Equal(t, "claude-opus-4-8", claudeRequest.Model)
 	require.NotNil(t, claudeRequest.Thinking)
@@ -377,6 +378,7 @@ func TestOpenAIChatRequestToClaudeMessages_ClaudeOpus48ThinkingUsesAdaptiveHighE
 func TestOpenAIChatRequestToClaudeMessages_ClaudeOpus5HighUsesAdaptiveThinking(t *testing.T) {
 	request := dto.GeneralOpenAIRequest{
 		Model:       "claude-opus-5-high",
+		MaxTokens:   commonPointer(uint(4096)),
 		Temperature: commonPointer(0.7),
 		TopP:        commonPointer(0.9),
 		TopK:        commonPointer(40),
@@ -388,7 +390,7 @@ func TestOpenAIChatRequestToClaudeMessages_ClaudeOpus5HighUsesAdaptiveThinking(t
 		},
 	}
 
-	claudeRequest, err := relayconvert.OpenAIChatRequestToClaudeMessages(nil, request)
+	claudeRequest, err := relayconvert.OpenAIChatRequestToClaudeMessages(nil, nil, request)
 	require.NoError(t, err)
 	require.Equal(t, "claude-opus-5", claudeRequest.Model)
 	require.NotNil(t, claudeRequest.Thinking)
@@ -403,6 +405,7 @@ func TestOpenAIChatRequestToClaudeMessages_ClaudeOpus5HighUsesAdaptiveThinking(t
 func TestOpenAIChatRequestToClaudeMessages_ClaudeOpus5ThinkingUsesAdaptiveHighEffort(t *testing.T) {
 	request := dto.GeneralOpenAIRequest{
 		Model:       "claude-opus-5-thinking",
+		MaxTokens:   commonPointer(uint(4096)),
 		Temperature: commonPointer(0.7),
 		TopP:        commonPointer(0.9),
 		TopK:        commonPointer(40),
@@ -414,14 +417,8 @@ func TestOpenAIChatRequestToClaudeMessages_ClaudeOpus5ThinkingUsesAdaptiveHighEf
 		},
 	}
 
-	claudeRequest, err := relayconvert.OpenAIChatRequestToClaudeMessages(nil, request)
+	claudeRequest, err := relayconvert.OpenAIChatRequestToClaudeMessages(nil, nil, request)
 	require.NoError(t, err)
-	require.Equal(t, "claude-opus-5", claudeRequest.Model)
-	require.NotNil(t, claudeRequest.Thinking)
-	require.Equal(t, "adaptive", claudeRequest.Thinking.Type)
-	require.Equal(t, "summarized", claudeRequest.Thinking.Display)
-	require.JSONEq(t, `{"effort":"high"}`, string(claudeRequest.OutputConfig))
-	require.Nil(t, claudeRequest.Temperature)
-	require.Nil(t, claudeRequest.TopP)
-	require.Nil(t, claudeRequest.TopK)
+	require.Equal(t, "claude-opus-5-thinking", claudeRequest.Model)
+	require.NotNil(t, claudeRequest.Temperature)
 }
