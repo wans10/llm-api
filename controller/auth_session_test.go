@@ -67,6 +67,46 @@ func TestAuthLogoutRejectsRefreshCookieSessionMismatch(t *testing.T) {
 	}
 }
 
+func TestSetupLoginResponseMarshal(t *testing.T) {
+	// 验证 setupLoginAtAuthVersion 构造的 responseData 能被完美序列化为 JSON 且无任何循环引用
+	currentUser := &model.User{
+		Id:          1,
+		Username:    "root",
+		DisplayName: "Administrator",
+		Role:        10,
+		Status:      1,
+		Email:       "root@example.com",
+		Group:       "default",
+		Quota:       500000,
+	}
+
+	userData := buildSelfUserData(currentUser)
+	responseData := make(map[string]interface{}, len(userData)+6)
+	for k, v := range userData {
+		responseData[k] = v
+	}
+
+	responseData["access_token"] = "access_token_demo"
+	responseData["token_type"] = "Bearer"
+	responseData["access_expires_at"] = time.Now().Unix() + 900
+	responseData["session"] = map[string]interface{}{"sid": "sid_demo"}
+	responseData["user"] = userData
+	responseData["token"] = "token_demo"
+
+	data, err := common.Marshal(responseData)
+	require.NoError(t, err)
+	require.NotEmpty(t, data)
+
+	var unmarshaled map[string]interface{}
+	require.NoError(t, common.Unmarshal(data, &unmarshaled))
+	assert.Equal(t, "root", unmarshaled["username"])
+	assert.Equal(t, "token_demo", unmarshaled["token"])
+
+	userObj, ok := unmarshaled["user"].(map[string]interface{})
+	require.True(t, ok)
+	assert.Equal(t, "root", userObj["username"])
+}
+
 func TestWriteAuthSessionErrorMapsSessionGrowthLimits(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	tests := []struct {

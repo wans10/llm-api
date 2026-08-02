@@ -191,18 +191,22 @@ func setupLoginAtAuthVersion(user *model.User, expectedAuthVersion int64, c *gin
 	setAuthNoStore(c)
 	recordLoginAudit(user, c)
 
-	selfData := buildSelfUserData(currentUser)
+	userData := buildSelfUserData(currentUser)
 	longLivedToken, _, err := service.IssueAccessTokenWithTTL(bundle.Identity, service.LoginSessionTTL)
 	if err != nil || longLivedToken == "" {
 		longLivedToken = bundle.AccessToken
 	}
 
-	responseData := selfData
+	responseData := make(map[string]interface{}, len(userData)+6)
+	for k, v := range userData {
+		responseData[k] = v
+	}
+
 	responseData["access_token"] = bundle.AccessToken
 	responseData["token_type"] = bundle.TokenType
 	responseData["access_expires_at"] = bundle.AccessExpiresAt
 	responseData["session"] = bundle.Session
-	responseData["user"] = selfData
+	responseData["user"] = userData
 	responseData["token"] = longLivedToken
 
 	c.JSON(http.StatusOK, gin.H{
