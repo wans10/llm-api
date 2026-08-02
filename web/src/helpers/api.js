@@ -57,7 +57,39 @@ function patchAPIInstance(instance) {
   };
 }
 
+function setupInterceptors(instance) {
+  instance.interceptors.request.use(
+    (config) => {
+      let user = localStorage.getItem('user');
+      if (user) {
+        try {
+          user = JSON.parse(user);
+          const token = user.token || user.access_token;
+          if (token && !config.headers.Authorization && !config.headers.authorization) {
+            config.headers.Authorization = `Bearer ${token}`;
+          }
+        } catch (e) {}
+      }
+      return config;
+    },
+    (error) => Promise.reject(error),
+  );
+
+  instance.interceptors.response.use(
+    (response) => response,
+    (error) => {
+      // 如果请求配置中显式要求跳过全局错误处理，则不弹出默认错误提示
+      if (error.config && error.config.skipErrorHandler) {
+        return Promise.reject(error);
+      }
+      showError(error);
+      return Promise.reject(error);
+    },
+  );
+}
+
 patchAPIInstance(API);
+setupInterceptors(API);
 
 export function updateAPI() {
   API = axios.create({
@@ -71,19 +103,8 @@ export function updateAPI() {
   });
 
   patchAPIInstance(API);
+  setupInterceptors(API);
 }
-
-API.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    // 如果请求配置中显式要求跳过全局错误处理，则不弹出默认错误提示
-    if (error.config && error.config.skipErrorHandler) {
-      return Promise.reject(error);
-    }
-    showError(error);
-    return Promise.reject(error);
-  },
-);
 
 // playground
 
