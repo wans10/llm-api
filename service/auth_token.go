@@ -58,11 +58,18 @@ func authSigningKey(purpose string) []byte {
 }
 
 func IssueAccessToken(identity AuthIdentity) (string, int64, error) {
+	return IssueAccessTokenWithTTL(identity, AccessTokenTTL)
+}
+
+func IssueAccessTokenWithTTL(identity AuthIdentity, ttl time.Duration) (string, int64, error) {
 	if identity.UserID <= 0 || identity.SessionID == "" || identity.UserAuthVersion <= 0 || identity.SessionVersion <= 0 {
 		return "", 0, ErrAuthTokenInvalid
 	}
+	if ttl <= 0 {
+		ttl = AccessTokenTTL
+	}
 	now := time.Now()
-	expiresAt := now.Add(AccessTokenTTL)
+	expiresAt := now.Add(ttl)
 	claims := authClaims{
 		TokenUse:        accessTokenUse,
 		SessionID:       identity.SessionID,
