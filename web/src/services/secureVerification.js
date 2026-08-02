@@ -19,7 +19,7 @@ export class SecureVerificationService {
       const [twoFAResponse, passkeyResponse, passkeySupported] =
         await Promise.all([
           API.get('/api/user/2fa/status'),
-          API.get('/api/user/passkey'),
+          API.get('/api/user/passkey', { skipAuthRedirect: true }),
           isPasskeySupported(),
         ]);
 
@@ -98,7 +98,7 @@ export class SecureVerificationService {
   static async verifyPasskey() {
     try {
       // 开始Passkey验证
-      const beginResponse = await API.post('/api/user/passkey/verify/begin');
+      const beginResponse = await API.post('/api/user/passkey/verify/begin', {}, { skipAuthRedirect: true });
       if (!beginResponse.data?.success) {
         throw new Error(beginResponse.data?.message || '开始验证失败');
       }
@@ -121,6 +121,7 @@ export class SecureVerificationService {
       const finishResponse = await API.post(
         '/api/user/passkey/verify/finish',
         assertionResult,
+        { skipAuthRedirect: true },
       );
       if (!finishResponse.data?.success) {
         throw new Error(finishResponse.data?.message || '验证失败');

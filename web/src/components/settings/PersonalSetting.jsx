@@ -201,7 +201,7 @@ const PersonalSetting = () => {
 
   const loadPasskeyStatus = async () => {
     try {
-      const res = await API.get('/api/user/passkey');
+      const res = await API.get('/api/user/passkey', { skipAuthRedirect: true });
       const { success, data, message } = res.data;
       if (success) {
         setPasskeyStatus({
@@ -265,7 +265,7 @@ const PersonalSetting = () => {
   const registerPasskey = async () => {
     setPasskeyRegisterLoading(true);
     try {
-      const beginRes = await API.post('/api/user/passkey/register/begin');
+      const beginRes = await API.post('/api/user/passkey/register/begin', {}, { skipAuthRedirect: true });
       const { success, message, data } = beginRes.data;
       if (!success) {
         throw new Error(message || t('无法发起 Passkey 注册'));
@@ -283,6 +283,7 @@ const PersonalSetting = () => {
       const finishRes = await API.post(
         '/api/user/passkey/register/finish',
         payload,
+        { skipAuthRedirect: true },
       );
       if (!finishRes.data.success) {
         throw new Error(
@@ -315,7 +316,7 @@ const PersonalSetting = () => {
   const removePasskey = async () => {
     setPasskeyDeleteLoading(true);
     try {
-      const res = await API.delete('/api/user/passkey');
+      const res = await API.delete('/api/user/passkey', { skipAuthRedirect: true });
       const { success, message } = res.data;
       if (!success) {
         throw new Error(message || t('操作失败，请重试'));

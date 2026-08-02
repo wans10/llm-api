@@ -57,10 +57,7 @@ func PasskeyRegisterBegin(c *gin.Context) {
 
 	user, err := getAuthenticatedUser(c)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"success": false,
-			"message": err.Error(),
-		})
+		handleAuthenticatedUserError(c, err)
 		return
 	}
 
@@ -135,10 +132,7 @@ func PasskeyRegisterFinish(c *gin.Context) {
 
 	user, err := getAuthenticatedUser(c)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"success": false,
-			"message": err.Error(),
-		})
+		handleAuthenticatedUserError(c, err)
 		return
 	}
 	if !requirePasskeyRegistrationVerification(c, user.Id) {
@@ -221,10 +215,7 @@ func PasskeyRegisterFinish(c *gin.Context) {
 func PasskeyDelete(c *gin.Context) {
 	user, err := getAuthenticatedUser(c)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"success": false,
-			"message": err.Error(),
-		})
+		handleAuthenticatedUserError(c, err)
 		return
 	}
 
@@ -258,10 +249,7 @@ func PasskeyDelete(c *gin.Context) {
 func PasskeyStatus(c *gin.Context) {
 	user, err := getAuthenticatedUser(c)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"success": false,
-			"message": err.Error(),
-		})
+		handleAuthenticatedUserError(c, err)
 		return
 	}
 
@@ -572,10 +560,7 @@ func PasskeyVerifyFinish(c *gin.Context) {
 
 	user, err := getAuthenticatedUser(c)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"success": false,
-			"message": err.Error(),
-		})
+		handleAuthenticatedUserError(c, err)
 		return
 	}
 
@@ -664,6 +649,30 @@ func getAuthenticatedUser(c *gin.Context) (*model.User, error) {
 		return nil, errors.New("该用户已被禁用")
 	}
 	return user, nil
+}
+
+func handleAuthenticatedUserError(c *gin.Context, err error) {
+	if err == nil {
+		return
+	}
+	msg := err.Error()
+	if msg == "未登录" {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"success": false,
+			"code":    "AUTH_NOT_LOGGED_IN",
+			"message": "未登录",
+		})
+		return
+	}
+	if msg == "该用户已被禁用" {
+		c.JSON(http.StatusOK, gin.H{
+			"success": false,
+			"code":    "AUTH_USER_DISABLED",
+			"message": "该用户已被禁用",
+		})
+		return
+	}
+	common.ApiError(c, err)
 }
 
 func requirePasskeyRegistrationVerification(c *gin.Context, userID int) bool {
