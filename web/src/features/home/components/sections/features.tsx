@@ -1,12 +1,12 @@
 import {
-  Zap,
-  Shield,
+  Wallet,
+  Route,
   Globe,
   Code,
   Gauge,
-  DollarSign,
-  Users,
-  HeartHandshake,
+  Activity,
+  Unlock,
+  Layers,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -21,17 +21,15 @@ export function Features(_props: FeaturesProps) {
 
   const features = [
     {
-      id: 'fast',
+      id: 'billing',
       num: '01',
-      title: t('Lightning Fast'),
-      desc: t(
-        'Optimized network architecture ensures millisecond response times'
-      ),
+      title: t('Unified Billing'),
+      desc: t('One balance for every model — no separate provider accounts'),
       span: 'md:col-span-2',
-      icon: <Zap className='size-4 text-blue-400' />,
+      icon: <Wallet className='size-4 text-blue-400' />,
       visual: (
         <div className='mt-4 grid grid-cols-3 gap-2'>
-          {['OpenAI', 'Claude', 'Gemini', 'DeepSeek', 'Qwen', 'Llama'].map(
+          {['OpenAI', 'Claude', 'Gemini', 'DeepSeek', 'Qwen', 'Kimi'].map(
             (name) => (
               <div
                 key={name}
@@ -45,22 +43,17 @@ export function Features(_props: FeaturesProps) {
       ),
     },
     {
-      id: 'secure',
+      id: 'routing',
       num: '02',
-      title: t('Secure & Reliable'),
-      desc: t(
-        'Enterprise-grade security with comprehensive permission management'
-      ),
+      title: t('Smart Routing'),
+      desc: t('Automatic failover keeps your requests flowing'),
       span: 'md:col-span-1',
-      icon: <Shield className='size-4 text-emerald-400' />,
+      icon: <Route className='size-4 text-emerald-400' />,
       visual: (
         <div className='mt-4 flex items-center justify-center'>
           <div className='relative'>
             <div className='flex size-16 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/5'>
-              <Shield
-                className='size-7 text-emerald-500/70'
-                strokeWidth={1.5}
-              />
+              <Route className='size-7 text-emerald-500/70' strokeWidth={1.5} />
             </div>
             <div className='absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-emerald-500'>
               <svg
@@ -82,15 +75,15 @@ export function Features(_props: FeaturesProps) {
       ),
     },
     {
-      id: 'global',
+      id: 'topup',
       num: '03',
-      title: t('Global Coverage'),
-      desc: t('Multi-region deployment for stable global access'),
+      title: t('Instant Top-up'),
+      desc: t('Recharge and start calling in seconds'),
       span: 'md:col-span-1',
       icon: <Globe className='size-4 text-violet-400' />,
       visual: (
         <div className='mt-4 space-y-2'>
-          {[t('Load Balancing'), t('Rate Limiting'), t('Cost Tracking')].map(
+          {[t('Top up'), t('Get API key'), t('Start calling')].map(
             (step, i) => (
               <div key={step} className='flex items-center gap-2'>
                 <div
@@ -111,10 +104,10 @@ export function Features(_props: FeaturesProps) {
       ),
     },
     {
-      id: 'developer',
+      id: 'protocol',
       num: '04',
-      title: t('Developer Friendly'),
-      desc: t('Compatible API routes for common AI application workflows'),
+      title: t('Protocol Compatible'),
+      desc: t('One key works with OpenAI, Claude and Gemini API formats'),
       span: 'md:col-span-2',
       icon: <Code className='size-4 text-amber-400' />,
       visual: (
@@ -131,7 +124,7 @@ export function Features(_props: FeaturesProps) {
           </div>
           <div className='text-muted-foreground flex items-center gap-1.5 text-xs'>
             <Code className='size-3.5 text-blue-500' />
-            {t('Multi-protocol Compatible')}
+            {t('Drop-in replacement')}
           </div>
         </div>
       ),
@@ -141,37 +134,37 @@ export function Features(_props: FeaturesProps) {
   const additionalFeatures = [
     {
       icon: <Gauge className='size-5' strokeWidth={1.5} />,
-      title: t('High Performance'),
-      desc: t('Support for high concurrency with automatic load balancing'),
+      title: t('Pay As You Go'),
+      desc: t('No subscription — only pay for the tokens you use'),
     },
     {
-      icon: <DollarSign className='size-5' strokeWidth={1.5} />,
-      title: t('Transparent Billing'),
-      desc: t('Pay-as-you-go with real-time usage monitoring'),
+      icon: <Activity className='size-5' strokeWidth={1.5} />,
+      title: t('Real-time Usage'),
+      desc: t('Track spend and requests per key in real time'),
     },
     {
-      icon: <Users className='size-5' strokeWidth={1.5} />,
-      title: t('Team Collaboration'),
-      desc: t('Multi-user management with flexible permission allocation'),
+      icon: <Layers className='size-5' strokeWidth={1.5} />,
+      title: t('Low Latency in China'),
+      desc: t('Optimized routes for fast, stable domestic access'),
     },
     {
-      icon: <HeartHandshake className='size-5' strokeWidth={1.5} />,
-      title: t('Open Source'),
-      desc: t('Community driven, self-hosted, and extensible'),
+      icon: <Unlock className='size-5' strokeWidth={1.5} />,
+      title: t('No Vendor Lock-in'),
+      desc: t('Standard APIs, switch models by changing one line'),
     },
   ]
 
   return (
     <section className='relative z-10 px-6 py-24 md:py-32'>
       <div className='mx-auto max-w-6xl'>
-        <AnimateInView className='mb-16 max-w-lg'>
+        <AnimateInView className='mb-16'>
           <p className='text-muted-foreground mb-3 text-xs font-medium tracking-widest uppercase'>
             {t('Core Features')}
           </p>
           <h2 className='text-2xl leading-tight font-bold tracking-tight md:text-3xl'>
-            {t('Built for developers,')}
+            {t('Everything you need,')}
             <br />
-            {t('designed for scale')}
+            {t('one API away')}
           </h2>
         </AnimateInView>
 

@@ -1,4 +1,4 @@
-import { Settings, Zap, BarChart3 } from 'lucide-react'
+import { Wallet, KeyRound, Zap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { AnimateInView } from '@/components/animate-in-view'
@@ -9,25 +9,21 @@ export function HowItWorks() {
   const steps = [
     {
       num: '1',
-      title: t('Configure'),
-      desc: t(
-        'Add your API keys, set up channels and configure access permissions'
-      ),
-      icon: <Settings className='size-6' strokeWidth={1.5} />,
+      title: t('Sign Up & Top Up'),
+      desc: t('Create an account and recharge your balance in minutes'),
+      icon: <Wallet className='size-6' strokeWidth={1.5} />,
     },
     {
       num: '2',
-      title: t('Connect'),
-      desc: t(
-        'Connect through OpenAI, Claude, Gemini, and other compatible API routes'
-      ),
-      icon: <Zap className='size-6' strokeWidth={1.5} />,
+      title: t('Get Your API Key'),
+      desc: t('Generate a key that works with every supported model'),
+      icon: <KeyRound className='size-6' strokeWidth={1.5} />,
     },
     {
       num: '3',
-      title: t('Monitor'),
-      desc: t('Track usage, costs and performance with real-time analytics'),
-      icon: <BarChart3 className='size-6' strokeWidth={1.5} />,
+      title: t('Call Any Model'),
+      desc: t('Point your OpenAI, Claude or Gemini client at our endpoint'),
+      icon: <Zap className='size-6' strokeWidth={1.5} />,
     },
   ]
 
