@@ -581,6 +581,7 @@
     "Without video input": "Without video input",
     "With video input": "With video input",
     "Baseline": "Baseline",
+    "Baseline price": "Baseline price",
     "Video pricing note": "Prices follow your global currency, billing unit and recharge-discount settings; multipliers are relative to the baseline tier (480P/720P, without video input).",
     "Base rate limit windows for this account.": "Base rate limit windows for this account.",
     "Base URL": "Base URL",

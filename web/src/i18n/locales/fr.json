@@ -581,6 +581,7 @@
     "Without video input": "Sans entrée vidéo",
     "With video input": "Avec entrée vidéo",
     "Baseline": "Référence",
+    "Baseline price": "Prix de référence",
     "Video pricing note": "Les prix suivent vos réglages globaux de devise, d'unité de facturation et de remise de recharge ; les multiplicateurs sont relatifs au palier de référence (480P/720P, sans entrée vidéo).",
     "Base rate limit windows for this account.": "Fenêtres de limitation de débit de base pour ce compte.",
     "Base URL": "URL de base",

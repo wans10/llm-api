@@ -581,6 +581,7 @@
     "Without video input": "動画入力なし",
     "With video input": "動画入力あり",
     "Baseline": "基準",
+    "Baseline price": "基準価格",
     "Video pricing note": "価格はグローバルな通貨・課金単位・チャージ割引の設定に従って換算されます。倍率は基準ティア（480P/720P、動画入力なし）に対する相対値です。",
     "Base rate limit windows for this account.": "このアカウント向けの基本レート制限ウィンドウ。",
     "Base URL": "ベースURL",

@@ -581,6 +581,7 @@
     "Without video input": "不含视频输入",
     "With video input": "含视频输入",
     "Baseline": "基准",
+    "Baseline price": "基准价",
     "Video pricing note": "价格随全局货币、计费单位与充值折扣设置换算；倍率相对基准档（480P/720P，不含视频输入）。",
     "Base rate limit windows for this account.": "当前账号的基础额度窗口。",
     "Base URL": "API 地址",

@@ -581,6 +581,7 @@
     "Without video input": "不含影片輸入",
     "With video input": "含影片輸入",
     "Baseline": "基準",
+    "Baseline price": "基準價",
     "Video pricing note": "價格隨全域貨幣、計費單位與儲值折扣設定換算；倍率相對基準檔（480P/720P，不含影片輸入）。",
     "Base rate limit windows for this account.": "目前賬號的基礎額度窗口。",
     "Base URL": "API 地址",

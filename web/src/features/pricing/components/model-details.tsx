@@ -548,6 +548,16 @@ function ModelHeader(props: { model: PricingModel }) {
 // Video resolution pricing matrix (used in the Overview tab, doubao video models)
 // ----------------------------------------------------------------------------
 
+/**
+ * A video model whose price varies by output resolution and video-input flag.
+ * For these models the flat input/output "Base Price" and the group input/output
+ * columns are misleading (video billing is resolution × actual token usage), so
+ * the matrix becomes the primary price and those redundant blocks are trimmed.
+ */
+function hasVideoPriceMatrix(model: PricingModel): boolean {
+  return Boolean(model.video_price_table?.rows?.length)
+}
+
 function VideoPricingMatrix(props: {
   model: PricingModel
   priceRate: number
@@ -658,6 +668,12 @@ function PriceSection(props: {
   showRechargePrice: boolean
 }) {
   const { t } = useTranslation()
+  // Video-matrix models show the resolution matrix as the primary price; the
+  // flat input/output base price is redundant (equals the matrix baseline row)
+  // and misleading for token-metered video billing, so skip this block.
+  if (hasVideoPriceMatrix(props.model)) {
+    return null
+  }
   const isTokenBased = isTokenBasedModel(props.model)
   const tokenUnitLabel = props.tokenUnit === 'K' ? '1K' : '1M'
   const baseGroupKey = '_base'
@@ -952,6 +968,7 @@ function GroupPricingSection(props: {
   )
 
   const isTokenBased = isTokenBasedModel(props.model)
+  const hasVideoMatrix = hasVideoPriceMatrix(props.model)
   const tokenUnitLabel = props.tokenUnit === 'K' ? '1K' : '1M'
 
   const extraPriceTypes = useMemo(() => {
@@ -1152,29 +1169,39 @@ function GroupPricingSection(props: {
             cell: (group) => `${props.groupRatio[group] || 1}x`,
           },
           ...(isTokenBased
-            ? [
-                {
-                  id: 'input',
-                  header: t('Input'),
-                  className: `${thClass} text-right`,
-                  cellClassName: 'py-2.5 text-right font-mono',
-                  cell: (group: string) => renderGroupPrice(group, 'input'),
-                },
-                {
-                  id: 'output',
-                  header: t('Output'),
-                  className: `${thClass} text-right`,
-                  cellClassName: 'py-2.5 text-right font-mono',
-                  cell: (group: string) => renderGroupPrice(group, 'output'),
-                },
-                ...extraPriceTypes.map((ep) => ({
-                  id: ep.type,
-                  header: ep.label,
-                  className: `${thClass} text-right`,
-                  cellClassName: 'py-2.5 text-right font-mono',
-                  cell: (group: string) => renderGroupPrice(group, ep.type),
-                })),
-              ]
+            ? hasVideoMatrix
+              ? [
+                  {
+                    id: 'baseline',
+                    header: t('Baseline price'),
+                    className: `${thClass} text-right`,
+                    cellClassName: 'py-2.5 text-right font-mono',
+                    cell: (group: string) => renderGroupPrice(group, 'input'),
+                  },
+                ]
+              : [
+                  {
+                    id: 'input',
+                    header: t('Input'),
+                    className: `${thClass} text-right`,
+                    cellClassName: 'py-2.5 text-right font-mono',
+                    cell: (group: string) => renderGroupPrice(group, 'input'),
+                  },
+                  {
+                    id: 'output',
+                    header: t('Output'),
+                    className: `${thClass} text-right`,
+                    cellClassName: 'py-2.5 text-right font-mono',
+                    cell: (group: string) => renderGroupPrice(group, 'output'),
+                  },
+                  ...extraPriceTypes.map((ep) => ({
+                    id: ep.type,
+                    header: ep.label,
+                    className: `${thClass} text-right`,
+                    cellClassName: 'py-2.5 text-right font-mono',
+                    cell: (group: string) => renderGroupPrice(group, ep.type),
+                  })),
+                ]
             : [
                 {
                   id: 'price',

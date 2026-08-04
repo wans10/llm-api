@@ -581,6 +581,7 @@
     "Without video input": "Không có đầu vào video",
     "With video input": "Có đầu vào video",
     "Baseline": "Chuẩn",
+    "Baseline price": "Giá chuẩn",
     "Video pricing note": "Giá tuân theo cài đặt tiền tệ, đơn vị tính phí và chiết khấu nạp tiền toàn cục của bạn; hệ số nhân được tính tương đối so với mức chuẩn (480P/720P, không có đầu vào video).",
     "Base rate limit windows for this account.": "Cửa sổ giới hạn tốc độ cơ bản cho tài khoản này.",
     "Base URL": "URL cơ sở",
