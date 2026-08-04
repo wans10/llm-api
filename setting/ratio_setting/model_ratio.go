@@ -135,6 +135,13 @@ var defaultModelRatio = map[string]float64{
 	"claude-3-7-sonnet-20250219-thinking":       1.5,
 	"claude-sonnet-4-20250514":                  1.5,
 	"claude-sonnet-4-5-20250929":                1.5,
+	"claude-sonnet-4-6":                          1.5,   // $3 / 1M tokens
+	"claude-sonnet-5":                            1.5,   // $3 / 1M tokens
+	"claude-sonnet-5-max":                        1.5,
+	"claude-sonnet-5-xhigh":                      1.5,
+	"claude-sonnet-5-high":                       1.5,
+	"claude-sonnet-5-medium":                     1.5,
+	"claude-sonnet-5-low":                        1.5,
 	"claude-opus-4-5-20251101":                  2.5,
 	"claude-opus-4-6":                           2.5,
 	"claude-opus-4-6-max":                       2.5,
@@ -153,6 +160,18 @@ var defaultModelRatio = map[string]float64{
 	"claude-opus-4-8-high":                      2.5,
 	"claude-opus-4-8-medium":                    2.5,
 	"claude-opus-4-8-low":                       2.5,
+	"claude-opus-5":                             2.5,   // $5 / 1M tokens
+	"claude-opus-5-max":                         2.5,
+	"claude-opus-5-xhigh":                       2.5,
+	"claude-opus-5-high":                        2.5,
+	"claude-opus-5-medium":                      2.5,
+	"claude-opus-5-low":                         2.5,
+	"claude-fable-5":                            5,     // $10 / 1M tokens
+	"claude-fable-5-max":                        5,
+	"claude-fable-5-xhigh":                      5,
+	"claude-fable-5-high":                       5,
+	"claude-fable-5-medium":                     5,
+	"claude-fable-5-low":                        5,
 	"claude-3-opus-20240229":                    7.5, // $15 / 1M tokens
 	"claude-opus-4-20250514":                    7.5,
 	"claude-opus-4-1-20250805":                  7.5,
@@ -540,6 +559,8 @@ func getHardcodedCompletionModelRatio(name string) (float64, bool) {
 	if strings.Contains(name, "claude-3") {
 		return 5, true
 	} else if strings.Contains(name, "claude-sonnet-4") || strings.Contains(name, "claude-opus-4") || strings.Contains(name, "claude-haiku-4") {
+		return 5, true
+	} else if strings.Contains(name, "claude-fable-5") || strings.Contains(name, "claude-opus-5") || strings.Contains(name, "claude-sonnet-5") || strings.Contains(name, "claude-haiku-5") {
 		return 5, true
 	}
 

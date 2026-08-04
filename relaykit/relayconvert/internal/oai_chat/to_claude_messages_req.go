@@ -133,14 +133,20 @@ func OpenAIChatRequestToClaudeMessages(c context.Context, info convmeta.Meta, te
 	if baseModel, effortLevel, ok := reasoning.TrimEffortSuffix(textRequest.Model); ok && effortLevel != "" &&
 		(strings.HasPrefix(textRequest.Model, "claude-opus-4-6") ||
 			strings.HasPrefix(textRequest.Model, "claude-opus-4-7") ||
-			strings.HasPrefix(textRequest.Model, "claude-opus-4-8")) {
+			strings.HasPrefix(textRequest.Model, "claude-opus-4-8") ||
+			strings.HasPrefix(textRequest.Model, "claude-fable-5") ||
+			strings.HasPrefix(textRequest.Model, "claude-opus-5") ||
+			strings.HasPrefix(textRequest.Model, "claude-sonnet-5")) {
 		claudeRequest.Model = baseModel
 		claudeRequest.Thinking = &dto.Thinking{
 			Type: "adaptive",
 		}
 		claudeRequest.OutputConfig = json.RawMessage(fmt.Sprintf(`{"effort":"%s"}`, effortLevel))
 		if strings.HasPrefix(baseModel, "claude-opus-4-7") ||
-			strings.HasPrefix(baseModel, "claude-opus-4-8") {
+			strings.HasPrefix(baseModel, "claude-opus-4-8") ||
+			strings.HasPrefix(baseModel, "claude-fable-5") ||
+			strings.HasPrefix(baseModel, "claude-opus-5") ||
+			strings.HasPrefix(baseModel, "claude-sonnet-5") {
 			claudeRequest.Thinking.Display = "summarized"
 			claudeRequest.Temperature = nil
 			claudeRequest.TopP = nil
@@ -154,7 +160,10 @@ func OpenAIChatRequestToClaudeMessages(c context.Context, info convmeta.Meta, te
 
 		trimmedModel := strings.TrimSuffix(textRequest.Model, "-thinking")
 		if strings.HasPrefix(trimmedModel, "claude-opus-4-7") ||
-			strings.HasPrefix(trimmedModel, "claude-opus-4-8") {
+			strings.HasPrefix(trimmedModel, "claude-opus-4-8") ||
+			strings.HasPrefix(trimmedModel, "claude-fable-5") ||
+			strings.HasPrefix(trimmedModel, "claude-opus-5") ||
+			strings.HasPrefix(trimmedModel, "claude-sonnet-5") {
 			claudeRequest.Thinking = &dto.Thinking{Type: "adaptive", Display: "summarized"}
 			claudeRequest.OutputConfig = json.RawMessage(`{"effort":"high"}`)
 			claudeRequest.Temperature = nil
