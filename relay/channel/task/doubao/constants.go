@@ -1,6 +1,10 @@
 package doubao
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/QuantumNous/new-api/constant"
+)
 
 var ModelList = []string{
 	"doubao-seedance-1-0-pro-250528",
@@ -9,6 +13,7 @@ var ModelList = []string{
 	"doubao-seedance-1-5-pro-251215",
 	"doubao-seedance-2-0-260128",
 	"doubao-seedance-2-0-fast-260128",
+	"doubao-seedance-2-0-mini-260615",
 }
 
 var ChannelName = "doubao-video"
@@ -36,6 +41,10 @@ var videoPriceTable = map[string]map[videoPriceKey]float64{
 		{hasVideo: false}: 37.0,
 		{hasVideo: true}:  22.0,
 	},
+	"doubao-seedance-2-0-mini-260615": {
+		{hasVideo: false}: 23.0,
+		{hasVideo: true}:  14.0,
+	},
 }
 
 // GetVideoInputRatio 返回指定模型在给定输出分辨率/是否含视频输入下，相对基准价的计费倍率。
@@ -53,4 +62,45 @@ func GetVideoInputRatio(modelName, resolution string, hasVideo bool) (float64, b
 		return 1.0, true
 	}
 	return price / base, true
+}
+
+// videoResolutionRows 定义分辨率定价矩阵的行顺序与展示标签，键映射到 videoPriceKey 的分辨率档。
+var videoResolutionRows = []struct {
+	label   string
+	is1080p bool
+	is4k    bool
+}{
+	{"480P/720P", false, false},
+	{"1080P", true, false},
+	{"4K", false, true},
+}
+
+// init 将 videoPriceTable（元/百万 token 绝对单价）换算为相对基准档的倍率，注册进
+// constant 注册表供定价展示读取。videoPriceTable 仍是计费的唯一真源，此处仅派生展示数据。
+func init() {
+	for modelName, prices := range videoPriceTable {
+		base := prices[videoPriceKey{}]
+		if base <= 0 {
+			continue
+		}
+		var table constant.VideoPriceTable
+		for _, r := range videoResolutionRows {
+			noVid, okNo := prices[videoPriceKey{is1080p: r.is1080p, is4k: r.is4k, hasVideo: false}]
+			hasVid, okYes := prices[videoPriceKey{is1080p: r.is1080p, is4k: r.is4k, hasVideo: true}]
+			if !okNo && !okYes {
+				continue // 该档两列均未配置（如 fast/mini 无 1080p/4k）则跳过整行。
+			}
+			row := constant.VideoPriceRow{Resolution: r.label}
+			if okNo {
+				row.NoVideoMultiplier = noVid / base
+			}
+			if okYes {
+				row.HasVideoMultiplier = hasVid / base
+			}
+			table.Rows = append(table.Rows, row)
+		}
+		if len(table.Rows) > 0 {
+			constant.RegisterVideoPriceTable(modelName, table)
+		}
+	}
 }

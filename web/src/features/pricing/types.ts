@@ -36,6 +36,8 @@ export type PricingModel = {
   billing_mode?: string
   /** Raw expression describing dynamic / tiered billing */
   billing_expr?: string
+  /** Video resolution pricing matrix; multipliers relative to input baseline */
+  video_price_table?: VideoPriceTable | null
   /** Pricing version returned by backend, useful for cache busting */
   pricing_version?: string
   /**
@@ -55,6 +57,17 @@ export type PricingModel = {
 /** Input/output modalities supported by a model. */
 export type Modality = 'text' | 'image' | 'audio' | 'video' | 'file'
 
+/** One output-resolution row of the video pricing matrix. */
+export type VideoPriceRow = {
+  resolution: string
+  no_video_multiplier: number
+  has_video_multiplier: number
+}
+
+/** Full video resolution pricing matrix for a model. */
+export type VideoPriceTable = {
+  rows: VideoPriceRow[]
+}
 /** Functional capabilities a model exposes. */
 export type ModelCapability =
   | 'function_calling'

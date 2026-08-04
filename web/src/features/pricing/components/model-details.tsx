@@ -545,6 +545,108 @@ function ModelHeader(props: { model: PricingModel }) {
 }
 
 // ----------------------------------------------------------------------------
+// Video resolution pricing matrix (used in the Overview tab, doubao video models)
+// ----------------------------------------------------------------------------
+
+function VideoPricingMatrix(props: {
+  model: PricingModel
+  priceRate: number
+  usdExchangeRate: number
+  tokenUnit: TokenUnit
+  showRechargePrice: boolean
+}) {
+  const { t } = useTranslation()
+  const table = props.model.video_price_table
+  if (!table || table.rows.length === 0) {
+    return null
+  }
+  const tokenUnitLabel = props.tokenUnit === 'K' ? '1K' : '1M'
+
+  // Each cell reuses formatGroupPrice on a ratio-scaled model clone. The price
+  // pipeline is linear in model_ratio, so scaling it by the resolution
+  // multiplier yields the same result as multiplying the formatted input price,
+  // while automatically following currency / token-unit / recharge settings.
+  const cell = (multiplier: number) => {
+    if (!(multiplier > 0)) {
+      return '-'
+    }
+    const scaled = {
+      ...props.model,
+      model_ratio: props.model.model_ratio * multiplier,
+    }
+    return formatGroupPrice(
+      scaled,
+      '_base',
+      'input',
+      props.tokenUnit,
+      props.showRechargePrice,
+      props.priceRate,
+      props.usdExchangeRate,
+      { _base: 1 }
+    )
+  }
+
+  const priceCell = (multiplier: number) => (
+    <>
+      {cell(multiplier)}
+      {multiplier > 0 && (
+        <span className='text-muted-foreground/40 ml-1 text-xs font-normal'>
+          / {tokenUnitLabel}
+        </span>
+      )}
+    </>
+  )
+
+  return (
+    <section>
+      <div className='mb-2 flex items-center justify-between'>
+        <SectionTitle>{t('Resolution pricing')}</SectionTitle>
+      </div>
+      <div className='bg-muted/20 overflow-hidden rounded-lg border'>
+        <table className='w-full text-sm'>
+          <thead>
+            <tr className='text-muted-foreground text-xs'>
+              <th className='px-3 py-2 text-left font-medium'>
+                {t('Output resolution')}
+              </th>
+              <th className='px-3 py-2 text-right font-medium'>
+                {t('Without video input')}
+              </th>
+              <th className='px-3 py-2 text-right font-medium'>
+                {t('With video input')}
+              </th>
+            </tr>
+          </thead>
+          <tbody className='font-mono tabular-nums'>
+            {table.rows.map((row) => (
+              <tr key={row.resolution} className='border-t'>
+                <td className='text-foreground px-3 py-2 font-sans'>
+                  {row.resolution}
+                  {row.no_video_multiplier === 1 && (
+                    <span className='ml-1.5 rounded border border-emerald-500/20 bg-emerald-500/10 px-1 py-0.5 font-sans text-[10px] text-emerald-600 dark:text-emerald-400'>
+                      {t('Baseline')}
+                    </span>
+                  )}
+                </td>
+                <td className='text-foreground px-3 py-2 text-right'>
+                  {priceCell(row.no_video_multiplier)}
+                </td>
+                <td className='text-foreground px-3 py-2 text-right'>
+                  {priceCell(row.has_video_multiplier)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className='text-muted-foreground mt-2 text-xs leading-relaxed'>
+        {t('Video pricing note')}
+      </p>
+    </section>
+  )
+}
+
+// ----------------------------------------------------------------------------
 // Base price card (used in the Overview tab)
 // ----------------------------------------------------------------------------
 
@@ -1163,6 +1265,13 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
             {isDynamic && (
               <DynamicPricingBreakdown billingExpr={props.model.billing_expr} />
             )}
+            <VideoPricingMatrix
+              model={props.model}
+              priceRate={props.priceRate}
+              usdExchangeRate={props.usdExchangeRate}
+              tokenUnit={props.tokenUnit}
+              showRechargePrice={showRechargePrice}
+            />
             <GroupPricingSection
               model={props.model}
               groupRatio={props.groupRatio}
