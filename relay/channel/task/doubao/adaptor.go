@@ -143,7 +143,12 @@ func (a *TaskAdaptor) EstimateBilling(c *gin.Context, info *relaycommon.RelayInf
 	}
 	hasVideo := hasVideoInMetadata(req.Metadata)
 	resolution, _ := req.Metadata["resolution"].(string)
-	ratio, ok := GetVideoInputRatio(info.OriginModelName, resolution, hasVideo)
+	// 价格表以官方完整 model ID（如 doubao-seedance-2-0-260128）与简称（doubao-seedance-2.0）为键。
+	// 优先用映射后的上游模型名匹配，回退到客户端原始名，兼容是否配置了渠道模型映射两种情况。
+	ratio, ok := GetVideoInputRatio(info.UpstreamModelName, resolution, hasVideo)
+	if !ok {
+		ratio, ok = GetVideoInputRatio(info.OriginModelName, resolution, hasVideo)
+	}
 	if !ok || ratio == 1.0 {
 		return nil
 	}

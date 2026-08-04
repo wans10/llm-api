@@ -78,3 +78,28 @@ func TestGetVideoInputRatioUnchanged(t *testing.T) {
 	_, ok = GetVideoInputRatio("nonexistent-model", "1080p", false)
 	assert.False(t, ok)
 }
+
+// TestVideoPriceAliasResolution 验证简称（渠道模型映射前的客户端名）与完整 ID 命中同一价格。
+// 这是线上的关键路径：用户以 doubao-seedance-2.0 调用/展示，映射后上游用完整 ID。
+func TestVideoPriceAliasResolution(t *testing.T) {
+	const eps = 1e-9
+
+	for _, alias := range []string{"doubao-seedance-2.0", "doubao-seedance-2.0-fast", "doubao-seedance-2.0-mini"} {
+		// 计费侧：简称与完整 ID 应得到相同倍率。
+		canonical := resolveVideoPriceModel(alias)
+		require.NotEqual(t, alias, canonical, "%s 应有别名映射", alias)
+
+		aliasRatio, okA := GetVideoInputRatio(alias, "720p", true)
+		canonRatio, okC := GetVideoInputRatio(canonical, "720p", true)
+		require.True(t, okA, "简称 %s 计费应命中", alias)
+		require.True(t, okC)
+		assert.InDelta(t, canonRatio, aliasRatio, eps, "%s 简称与完整 ID 倍率应一致", alias)
+
+		// 展示侧：简称与完整 ID 应注册同样的矩阵。
+		aliasTable, okAT := constant.GetVideoPriceTable(alias)
+		canonTable, okCT := constant.GetVideoPriceTable(canonical)
+		require.True(t, okAT, "简称 %s 展示应命中", alias)
+		require.True(t, okCT)
+		assert.Equal(t, canonTable.Rows, aliasTable.Rows, "%s 简称与完整 ID 矩阵应一致", alias)
+	}
+}

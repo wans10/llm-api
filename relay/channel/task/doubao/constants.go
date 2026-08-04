@@ -28,6 +28,8 @@ type videoPriceKey struct {
 // videoPriceTable 各模型在不同 (输出分辨率档, 是否含视频输入) 下的单价（元/百万 token）。
 // 其中零值键 {480p/720p, 不含视频} 为基准价，等于管理员应配置的 ModelRatio；
 // 计费时取 实际单价/基准价 作为 OtherRatio。
+// 键为火山方舟官方完整 model ID。用户常通过渠道模型映射用简称（带点，如 doubao-seedance-2.0）
+// 调用，故 videoPriceAliases 额外声明简称，使计费/展示对两种命名都能命中。
 var videoPriceTable = map[string]map[videoPriceKey]float64{
 	"doubao-seedance-2-0-260128": {
 		{hasVideo: false}:                46.0,
@@ -47,10 +49,26 @@ var videoPriceTable = map[string]map[videoPriceKey]float64{
 	},
 }
 
+// videoPriceAliases 官方简称 -> videoPriceTable 完整 ID 键。简称是稳定的公开产品名，
+// 也是前端展示与客户端调用最常见的名字（经渠道模型映射转成完整 ID 上游）。
+var videoPriceAliases = map[string]string{
+	"doubao-seedance-2.0":      "doubao-seedance-2-0-260128",
+	"doubao-seedance-2.0-fast": "doubao-seedance-2-0-fast-260128",
+	"doubao-seedance-2.0-mini": "doubao-seedance-2-0-mini-260615",
+}
+
+// resolveVideoPriceModel 将模型名（可能是简称）解析为 videoPriceTable 的完整 ID 键。
+func resolveVideoPriceModel(modelName string) string {
+	if canonical, ok := videoPriceAliases[modelName]; ok {
+		return canonical
+	}
+	return modelName
+}
+
 // GetVideoInputRatio 返回指定模型在给定输出分辨率/是否含视频输入下，相对基准价的计费倍率。
 // 第二个返回值表示该模型是否配置了价格表；倍率为 1.0 时调用方可忽略该 OtherRatio。
 func GetVideoInputRatio(modelName, resolution string, hasVideo bool) (float64, bool) {
-	prices, ok := videoPriceTable[modelName]
+	prices, ok := videoPriceTable[resolveVideoPriceModel(modelName)]
 	base := prices[videoPriceKey{}] // 零值键 = {480p/720p, 不含视频} 基准价
 	if !ok || base <= 0 {
 		return 0, false
@@ -77,7 +95,14 @@ var videoResolutionRows = []struct {
 
 // init 将 videoPriceTable（元/百万 token 绝对单价）换算为相对基准档的倍率，注册进
 // constant 注册表供定价展示读取。videoPriceTable 仍是计费的唯一真源，此处仅派生展示数据。
+// 每个模型同时以完整 ID 与其简称（videoPriceAliases）注册，展示侧无论用哪种名字都命中。
 func init() {
+	// 预先反转别名：完整 ID -> 简称列表。
+	aliasesByCanonical := make(map[string][]string, len(videoPriceAliases))
+	for alias, canonical := range videoPriceAliases {
+		aliasesByCanonical[canonical] = append(aliasesByCanonical[canonical], alias)
+	}
+
 	for modelName, prices := range videoPriceTable {
 		base := prices[videoPriceKey{}]
 		if base <= 0 {
@@ -99,8 +124,12 @@ func init() {
 			}
 			table.Rows = append(table.Rows, row)
 		}
-		if len(table.Rows) > 0 {
-			constant.RegisterVideoPriceTable(modelName, table)
+		if len(table.Rows) == 0 {
+			continue
+		}
+		constant.RegisterVideoPriceTable(modelName, table)
+		for _, alias := range aliasesByCanonical[modelName] {
+			constant.RegisterVideoPriceTable(alias, table)
 		}
 	}
 }
