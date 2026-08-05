@@ -130,13 +130,13 @@ func VeoResolutionRatio(modelName, resolution string) float64 {
 	}
 	// 4K multipliers derived from Vertex AI official pricing (video+audio base):
 	//   veo-3.1-generate:      $0.60 / $0.40 = 1.5
-	//   veo-3.1-fast-generate: $0.35 / $0.15 ≈ 2.333
+	//   veo-3.1-fast-generate: $0.30 / $0.10 = 3.0
 	// Veo 3.0 and lite models do not support 4K; return 1.0 as fallback.
 	if strings.Contains(modelName, "3.1-lite-generate") {
 		return 1.0
 	}
 	if strings.Contains(modelName, "3.1-fast-generate") {
-		return 2.333333
+		return 3.0
 	}
 	if strings.Contains(modelName, "3.1-generate") || strings.Contains(modelName, "3.1") {
 		return 1.5
