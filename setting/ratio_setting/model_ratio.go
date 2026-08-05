@@ -610,6 +610,8 @@ func getHardcodedCompletionModelRatio(name string) (float64, bool) {
 				return 60, false
 			}
 			return 6, false
+		} else if strings.HasPrefix(name, "gemini-3.1-flash-lite-image") {
+			return 6, false
 		} else if strings.HasPrefix(name, "gemini-3.1-flash-image") {
 			return 6, false
 		}
