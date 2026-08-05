@@ -210,6 +210,10 @@ var defaultModelRatio = map[string]float64{
 	"gemini-2.5-flash-lite-preview-06-17":       0.05,
 	"gemini-2.5-flash":                          0.15,
 	"gemini-robotics-er-1.5-preview":            0.15,
+	"gemini-3.1-flash-lite-image":               0.125, // $0.25 / 1M tokens input
+	"gemini-3.1-flash-image":                    0.25,  // $0.50 / 1M tokens input
+	"gemini-3-pro-image":                        1.0,   // $2 / 1M tokens input
+	"gemini-3-pro-image-preview":                1.0,
 	"gemini-embedding-001":                      0.075,
 	"text-embedding-004":                        0.001,
 	"chatglm_turbo":                             0.3572,     // ￥0.005 / 1k tokens
@@ -320,6 +324,9 @@ var defaultModelPrice = map[string]float64{
 	"veo-3.0-fast-generate-001":      0.15,
 	"veo-3.1-generate-preview":       0.4,
 	"veo-3.1-fast-generate-preview":  0.15,
+	"veo-3.1-generate-001":           0.4,   // $0.40/s at 720p/1080p (video+audio)
+	"veo-3.1-fast-generate-001":      0.1,   // $0.10/s at 720p (video+audio)
+	"veo-3.1-lite-generate-001":      0.05,  // $0.05/s at 720p (video+audio)
 }
 
 var defaultAudioRatio = map[string]float64{
@@ -602,6 +609,8 @@ func getHardcodedCompletionModelRatio(name string) (float64, bool) {
 			if strings.HasPrefix(name, "gemini-3-pro-image") {
 				return 60, false
 			}
+			return 6, false
+		} else if strings.HasPrefix(name, "gemini-3.1-flash-image") {
 			return 6, false
 		}
 		return 4, false

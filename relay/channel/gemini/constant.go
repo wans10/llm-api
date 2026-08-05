@@ -5,7 +5,7 @@ var ModelList = []string{
 	"gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash",
 	"gemini-2.0-flash-001", "gemini-2.0-flash-lite-001", "gemini-2.0-flash-lite",
 	"gemini-2.5-flash-lite",
-	"gemini-3-pro-image", "gemini-3.1-flash-image",
+	"gemini-3-pro-image", "gemini-3.1-flash-image", "gemini-3.1-flash-lite-image",
 	// latest version
 	"gemini-flash-latest", "gemini-flash-lite-latest", "gemini-pro-latest",
 	"gemini-2.5-flash-native-audio-latest",
@@ -29,6 +29,7 @@ var ModelList = []string{
 	// veo models
 	"veo-2.0-generate-001", "veo-3.0-generate-001", "veo-3.0-fast-generate-001",
 	"veo-3.1-generate-preview", "veo-3.1-fast-generate-preview",
+	"veo-3.1-generate-001", "veo-3.1-fast-generate-001", "veo-3.1-lite-generate-001",
 	// other models
 	"aqa",
 }
