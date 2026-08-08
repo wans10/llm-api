@@ -133,7 +133,7 @@ export function ApiKeyCard(props: ApiKeyCardProps) {
             {t('Balance')}
           </p>
           <div className='mt-1 flex items-baseline gap-1'>
-            <span className='text-foreground/70 text-lg font-medium'>¥</span>
+            <span className='text-foreground/70 text-lg font-medium'>$</span>
             <span
               ref={balance.ref}
               className='text-4xl font-bold tracking-tight tabular-nums'

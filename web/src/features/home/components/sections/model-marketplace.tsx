@@ -1,4 +1,4 @@
-import { Anthropic, Gemini, OpenAI } from '@lobehub/icons'
+import {AlibabaCloud, Claude, Gemini, Kimi, OpenAI, ZAI} from '@lobehub/icons'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
@@ -26,7 +26,7 @@ const CURATED_MODELS: CuratedModel[] = [
     id: 'claude-fable-5',
     name: 'Claude Fable 5',
     provider: 'Anthropic',
-    icon: brand(Anthropic),
+    icon: brand(Claude.Color),
     tagKey: 'Long context & coding',
   },
   {
@@ -41,6 +41,27 @@ const CURATED_MODELS: CuratedModel[] = [
     name: 'Gemini 3.1 Pro',
     provider: 'Google',
     icon: brand(Gemini.Color),
+    tagKey: 'Massive context window',
+  },
+  {
+    id: 'qwen3.8-max',
+    name: 'Qwen3.8 Max',
+    provider: 'Alibaba Cloud',
+    icon: brand(AlibabaCloud.Color),
+    tagKey: 'Massive context window',
+  },
+  {
+    id: 'kimi-k3',
+    name: 'Kimi K3',
+    provider: 'Moonshot',
+    icon: brand(Kimi.Color),
+    tagKey: 'Massive context window',
+  },
+  {
+    id: 'glm-5.2',
+    name: 'GLM 5.2',
+    provider: 'Z.ai',
+    icon: brand(ZAI),
     tagKey: 'Massive context window',
   },
 ]
