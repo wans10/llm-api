@@ -16,7 +16,7 @@ export default HTMLToastContent;
 // v2 AuthFlow 重构后，localStorage 中存储的 user 数据可能是旧格式（扁平）
 // 也可能是新格式（{access_token, session, user: {...}}）
 // 此函数统一从 localStorage 提取真实的用户信息对象
-function getUserFromLocalStorage() {
+export function getUserFromLocalStorage() {
   let raw = localStorage.getItem('user');
   if (!raw) return null;
   try {
