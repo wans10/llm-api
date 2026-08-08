@@ -381,6 +381,7 @@ const (
 
 const (
 	BuildInCallWebSearchCall = "web_search_call"
+	BuildInCallToolUse       = "tool_use"
 )
 
 const (

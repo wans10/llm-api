@@ -15,7 +15,6 @@ import {
     Divider,
     RadioGroup,
     Radio,
-    Select,
 } from '@douyinfe/semi-ui';
 import {
     IconDelete,
@@ -36,12 +35,8 @@ export default function UnifiedRatioEditor({ refresh }) {
     const [visible, setVisible] = useState(false);
     const [editingConfig, setEditingConfig] = useState(null);
     const [searchText, setSearchText] = useState('');
-    const [formRules, setFormRules] = useState([]);
-    const [ratioMode, setRatioMode] = useState('fixed'); // 'fixed' or 'segmented'
     const [pricingSubMode, setPricingSubMode] = useState('ratio'); // 'ratio' or 'price-usd' or 'price-cny'
-    const [segmentedPricingSubMode, setSegmentedPricingSubMode] = useState('ratio'); // 分段倍率的设置方式
     const [tempPriceValues, setTempPriceValues] = useState({ input_price_usd: '', output_price_usd: '', input_price_cny: '', output_price_cny: '' }); // 临时存储价格值
-    const [fixedPriceConflict, setFixedPriceConflict] = useState(null); // 检查固定价格冲突
     const formRef = useRef(null);
 
     // 汇率常量（从后端 model_ratio.go）
@@ -75,53 +70,10 @@ export default function UnifiedRatioEditor({ refresh }) {
         return values;
     };
 
-    // 获取分段规则的价格初始值（根据当前设置方式）
-    const getRuleInitValue = (rule, field) => {
-        if (!rule) return undefined;
-
-        if (segmentedPricingSubMode === 'ratio') {
-            // 按倍率模式，直接返回倍率值
-            return rule[field];
-        } else if (segmentedPricingSubMode === 'price-usd') {
-            // 按美元价格模式
-            if (field === 'input_price_usd' && rule.model_ratio !== undefined) {
-                const price = parseFloat(calculateUsdPriceFromRatio(rule.model_ratio).toFixed(6));
-                return price;
-            } else if (field === 'output_price_usd' && rule.model_ratio !== undefined && rule.completion_ratio !== undefined) {
-                const inputPrice = calculateUsdPriceFromRatio(rule.model_ratio);
-                const outputPrice = parseFloat((inputPrice * rule.completion_ratio).toFixed(6));
-                return outputPrice;
-            }
-        } else if (segmentedPricingSubMode === 'price-cny') {
-            // 按人民币价格模式
-            if (field === 'input_price_cny' && rule.model_ratio !== undefined) {
-                const price = parseFloat(calculateCnyPriceFromRatio(rule.model_ratio).toFixed(6));
-                return price;
-            } else if (field === 'output_price_cny' && rule.model_ratio !== undefined && rule.completion_ratio !== undefined) {
-                const inputPrice = calculateCnyPriceFromRatio(rule.model_ratio);
-                const outputPrice = parseFloat((inputPrice * rule.completion_ratio).toFixed(6));
-                return outputPrice;
-            }
-        }
-
-        return rule[field];
-    };
-
-    // Load all ratio configurations (both fixed and segmented)
+    // Load fixed ratio configurations
     const loadConfigs = async () => {
         setLoading(true);
         try {
-            // 加载分段倍率配置
-            const segmentedRes = await API.get('/api/segmented_ratio/');
-
-            const segmentedConfigs = segmentedRes.data.success
-                ? Object.values(segmentedRes.data.data || {}).map(config => ({
-                    ...config,
-                    is_fixed_mode: false, // 明确标记为分段倍率模式
-                }))
-                : [];
-
-            // 加载固定倍率配置（从系统选项）
             const optionsRes = await API.get('/api/option/');
             let fixedConfigs = [];
 
@@ -144,42 +96,26 @@ export default function UnifiedRatioEditor({ refresh }) {
                     }
                 });
 
-                // 将固定倍率转换为配置对象
                 const allModelNames = new Set([
                     ...Object.keys(modelPrice),
                     ...Object.keys(modelRatio),
                 ]);
 
                 allModelNames.forEach((modelName) => {
-                    // 如果该模型已经在分段倍率配置中，则跳过
-                    const existsInSegmented = segmentedConfigs.some(
-                        (c) => c.model_name === modelName
-                    );
-                    if (existsInSegmented) return;
-
                     const config = {
                         model_name: modelName,
                         enabled: true,
                         rules: [],
                         is_fixed_mode: true,
                     };
-
-                    if (modelPrice[modelName] !== undefined) {
-                        config.fixed_price = modelPrice[modelName];
-                    }
-                    if (modelRatio[modelName] !== undefined) {
-                        config.model_ratio = modelRatio[modelName];
-                    }
-                    if (completionRatio[modelName] !== undefined) {
-                        config.completion_ratio = completionRatio[modelName];
-                    }
-
+                    if (modelPrice[modelName] !== undefined) config.fixed_price = modelPrice[modelName];
+                    if (modelRatio[modelName] !== undefined) config.model_ratio = modelRatio[modelName];
+                    if (completionRatio[modelName] !== undefined) config.completion_ratio = completionRatio[modelName];
                     fixedConfigs.push(config);
                 });
             }
 
-            // 合并配置
-            setConfigs([...segmentedConfigs, ...fixedConfigs]);
+            setConfigs(fixedConfigs);
         } catch (error) {
             showError(t('加载倍率配置失败') + ': ' + error.message);
         } finally {
@@ -278,9 +214,7 @@ export default function UnifiedRatioEditor({ refresh }) {
 
     const handleAdd = () => {
         setEditingConfig(null);
-        setRatioMode('fixed');
         setPricingSubMode('ratio');
-        setFormRules([]);
         setTempPriceValues({ input_price_usd: '', output_price_usd: '', input_price_cny: '', output_price_cny: '' });
         setVisible(true);
     };
@@ -288,22 +222,13 @@ export default function UnifiedRatioEditor({ refresh }) {
     const handleModalClose = () => {
         setVisible(false);
         setEditingConfig(null);
-        setRatioMode('fixed');
         setPricingSubMode('ratio');
-        setFormRules([]);
         setTempPriceValues({ input_price_usd: '', output_price_usd: '', input_price_cny: '', output_price_cny: '' });
         // 重置表单
         formRef.current?.formApi?.reset();
     };
 
     const handleEdit = (config) => {
-        // 判断固定倍率或分段倍率
-        const isFixed = config.is_fixed_mode || checkIsFixedMode(config);
-        const mode = isFixed ? 'fixed' : 'segmented';
-
-        // 确保rules是数组
-        const rules = Array.isArray(config.rules) ? config.rules : [];
-
         // 创建完整的编辑配置对象，确保所有字段都被保留
         const fullConfig = {
             ...config,
@@ -312,7 +237,7 @@ export default function UnifiedRatioEditor({ refresh }) {
             fixed_price: config.fixed_price,
             model_ratio: config.model_ratio,
             completion_ratio: config.completion_ratio,
-            rules: rules,
+            rules: [],
         };
 
 
@@ -334,116 +259,77 @@ export default function UnifiedRatioEditor({ refresh }) {
 
         // 设置所有状态
         setEditingConfig(fullConfig);
-        setRatioMode(mode);
-        setPricingSubMode('ratio'); // 默认使用倍率模式
-        setSegmentedPricingSubMode('ratio'); // 分段倍率也默认使用倍率模式
-        setFormRules(rules);
+        setPricingSubMode('ratio');
         setTempPriceValues(initialPriceValues);
 
         // 打开 Modal，并在下一个渲染周期后填充表单
         setVisible(true);
     };
 
-    const handleDelete = async (modelName, isFixedConfig) => {
+    const handleDelete = async (modelName) => {
         try {
-            if (isFixedConfig) {
-                // 删除固定倍率：从系统选项中删除
-                const optionsRes = await API.get('/api/option/');
-                if (!optionsRes.data.success) {
-                    showError(t('获取当前配置失败'));
-                    return;
+            // 删除固定倍率：从系统选项中删除
+            const optionsRes = await API.get('/api/option/');
+            if (!optionsRes.data.success) {
+                showError(t('获取当前配置失败'));
+                return;
+            }
+
+            let modelPrice = {};
+            let modelRatio = {};
+            let completionRatio = {};
+
+            optionsRes.data.data.forEach((item) => {
+                try {
+                    if (item.key === 'ModelPrice') {
+                        modelPrice = JSON.parse(item.value || '{}');
+                    } else if (item.key === 'ModelRatio') {
+                        modelRatio = JSON.parse(item.value || '{}');
+                    } else if (item.key === 'CompletionRatio') {
+                        completionRatio = JSON.parse(item.value || '{}');
+                    }
+                } catch (e) {
+                    console.error('解析配置失败:', e);
                 }
+            });
 
-                let modelPrice = {};
-                let modelRatio = {};
-                let completionRatio = {};
+            // 删除该模型的配置
+            delete modelPrice[modelName];
+            delete modelRatio[modelName];
+            delete completionRatio[modelName];
 
-                optionsRes.data.data.forEach((item) => {
-                    try {
-                        if (item.key === 'ModelPrice') {
-                            modelPrice = JSON.parse(item.value || '{}');
-                        } else if (item.key === 'ModelRatio') {
-                            modelRatio = JSON.parse(item.value || '{}');
-                        } else if (item.key === 'CompletionRatio') {
-                            completionRatio = JSON.parse(item.value || '{}');
-                        }
-                    } catch (e) {
-                        console.error('解析配置失败:', e);
-                    }
-                });
+            // 保存配置
+            const requestQueue = [
+                API.put('/api/option/', {
+                    key: 'ModelPrice',
+                    value: JSON.stringify(modelPrice, null, 2),
+                }),
+                API.put('/api/option/', {
+                    key: 'ModelRatio',
+                    value: JSON.stringify(modelRatio, null, 2),
+                }),
+                API.put('/api/option/', {
+                    key: 'CompletionRatio',
+                    value: JSON.stringify(completionRatio, null, 2),
+                }),
+            ];
 
-                // 删除该模型的配置
-                delete modelPrice[modelName];
-                delete modelRatio[modelName];
-                delete completionRatio[modelName];
+            const results = await Promise.all(requestQueue);
+            const allSuccess = results.every((r) => r.data.success);
 
-                // 保存配置
-                const requestQueue = [
-                    API.put('/api/option/', {
-                        key: 'ModelPrice',
-                        value: JSON.stringify(modelPrice, null, 2),
-                    }),
-                    API.put('/api/option/', {
-                        key: 'ModelRatio',
-                        value: JSON.stringify(modelRatio, null, 2),
-                    }),
-                    API.put('/api/option/', {
-                        key: 'CompletionRatio',
-                        value: JSON.stringify(completionRatio, null, 2),
-                    }),
-                ];
-
-                const results = await Promise.all(requestQueue);
-                const allSuccess = results.every((r) => r.data.success);
-
-                if (allSuccess) {
-                    showSuccess(t('删除成功'));
-                    loadConfigs();
-                    // 通知父组件刷新以同步其他标签页的数据
-                    if (refresh) {
-                        refresh();
-                    }
-                } else {
-                    showError(t('删除失败，请重试'));
+            if (allSuccess) {
+                showSuccess(t('删除成功'));
+                loadConfigs();
+                // 通知父组件刷新以同步其他标签页的数据
+                if (refresh) {
+                    refresh();
                 }
             } else {
-                // 删除分段倍率：使用分段倍率API
-                const res = await API.delete(`/api/segmented_ratio/${modelName}`);
-                if (res.data.success) {
-                    showSuccess(t('删除成功'));
-                    loadConfigs();
-                    // 通知父组件刷新以同步其他标签页的数据
-                    if (refresh) {
-                        refresh();
-                    }
-                } else {
-                    showError(res.data.message || t('删除失败'));
-                }
+                showError(t('删除失败，请重试'));
             }
         } catch (error) {
             showError(t('删除失败') + ': ' + error.message);
         }
-    };
-
-    // 检查规则覆盖度 - 警告是否存在兜底规则
-    const validateRuleCoverage = (rules) => {
-        if (!rules || rules.length === 0) return { hasWarning: false };
-        
-        // 检查是否有兜底规则（所有范围都为 0）
-        const hasFallbackRule = rules.some(rule => 
-            rule.input_min === 0 && 
-            rule.input_max === 0 && 
-            rule.output_min === 0 && 
-            rule.output_max === 0
-        );
-        
-        if (!hasFallbackRule) {
-            return {
-                hasWarning: true,
-                message: t('当前规则可能无法覆盖所有 token 范围。建议添加一条兜底规则（输入和输出范围均设为 0，表示无限制），并将其优先级设置为最低。')
-            };
-        }
-        return { hasWarning: false };
     };
 
 
@@ -457,220 +343,96 @@ export default function UnifiedRatioEditor({ refresh }) {
         }
 
         try {
-            if (ratioMode === 'segmented') {
-                // 分段倍率模式：使用分段倍率API
-                if (!values?.rules || values.rules.length === 0) {
-                    showError(t('分段倍率模式至少需要配置一条规则'));
-                    return;
-                }
+            // 固定倍率模式：更新系统选项（ModelPrice、ModelRatio、CompletionRatio）
+            if (values.fixed_price === undefined && values.model_ratio === undefined) {
+                showError(t('请至少设置固定价格或模型倍率'));
+                return;
+            }
 
-                // 覆盖度验证 - 显示警告但不阻止提交
-                const coverageCheck = validateRuleCoverage(values.rules);
-                if (coverageCheck.hasWarning) {
-                    const confirmed = await new Promise((resolve) => {
-                        Modal.confirm({
-                            title: t('规则覆盖度警告'),
-                            content: coverageCheck.message,
-                            okText: t('继续保存'),
-                            cancelText: t('返回修改'),
-                            onOk: () => resolve(true),
-                            onCancel: () => resolve(false),
-                        });
-                    });
-                    if (!confirmed) return;
-                }
+            const modelName = values.model_name;
 
-                const submitData = {
-                    model_name: values.model_name,
-                    enabled: values.enabled !== false,
-                    rules: values.rules,
-                };
+            // 获取当前的配置
+            const modelPriceRes = await API.get('/api/option/');
+            if (!modelPriceRes.data.success) {
+                showError(t('获取当前配置失败'));
+                return;
+            }
 
-                const res = await API.post('/api/segmented_ratio/', submitData);
-                if (res.data.success) {
-                    showSuccess(editingConfig ? t('更新成功') : t('创建成功'));
-                    setVisible(false);
-                    loadConfigs();
-                    // 通知父组件刷新以同步其他标签页的数据
-                    if (refresh) {
-                        refresh();
+            // 解析现有配置
+            let modelPrice = {};
+            let modelRatio = {};
+            let completionRatio = {};
+
+            modelPriceRes.data.data.forEach((item) => {
+                try {
+                    if (item.key === 'ModelPrice') {
+                        modelPrice = JSON.parse(item.value || '{}');
+                    } else if (item.key === 'ModelRatio') {
+                        modelRatio = JSON.parse(item.value || '{}');
+                    } else if (item.key === 'CompletionRatio') {
+                        completionRatio = JSON.parse(item.value || '{}');
                     }
-                } else {
-                    showError(res.data.message || t('保存失败'));
+                } catch (e) {
+                    console.error(t('解析配置失败') + ':', e);
+                }
+            });
+
+            // 更新配置
+            if (values.fixed_price !== undefined) {
+                // 设置固定价格，清除倍率
+                modelPrice[modelName] = parseFloat(values.fixed_price);
+                delete modelRatio[modelName];
+                delete completionRatio[modelName];
+            } else {
+                // 设置倍率，清除固定价格
+                delete modelPrice[modelName];
+                if (values.model_ratio !== undefined) {
+                    modelRatio[modelName] = parseFloat(values.model_ratio);
+                }
+                if (values.completion_ratio !== undefined) {
+                    completionRatio[modelName] = parseFloat(values.completion_ratio);
+                }
+            }
+
+            // 保存配置
+            const requestQueue = [];
+
+            requestQueue.push(
+                API.put('/api/option/', {
+                    key: 'ModelPrice',
+                    value: JSON.stringify(modelPrice, null, 2),
+                })
+            );
+            requestQueue.push(
+                API.put('/api/option/', {
+                    key: 'ModelRatio',
+                    value: JSON.stringify(modelRatio, null, 2),
+                })
+            );
+            requestQueue.push(
+                API.put('/api/option/', {
+                    key: 'CompletionRatio',
+                    value: JSON.stringify(completionRatio, null, 2),
+                })
+            );
+
+            const results = await Promise.all(requestQueue);
+            const allSuccess = results.every((r) => r.data.success);
+
+            if (allSuccess) {
+                showSuccess(editingConfig ? t('更新成功') : t('创建成功'));
+                setVisible(false);
+                loadConfigs();
+                // 通知父组件刷新以同步其他标签页的数据
+                if (refresh) {
+                    refresh();
                 }
             } else {
-                // 固定倍率模式：更新系统选项（ModelPrice、ModelRatio、CompletionRatio）
-                if (values.fixed_price === undefined && values.model_ratio === undefined) {
-                    showError(t('请至少设置固定价格或模型倍率'));
-                    return;
-                }
-
-                const modelName = values.model_name;
-
-                // 获取当前的配置
-                const modelPriceRes = await API.get('/api/option/');
-                if (!modelPriceRes.data.success) {
-                    showError(t('获取当前配置失败'));
-                    return;
-                }
-
-                // 解析现有配置
-                let modelPrice = {};
-                let modelRatio = {};
-                let completionRatio = {};
-
-                modelPriceRes.data.data.forEach((item) => {
-                    try {
-                        if (item.key === 'ModelPrice') {
-                            modelPrice = JSON.parse(item.value || '{}');
-                        } else if (item.key === 'ModelRatio') {
-                            modelRatio = JSON.parse(item.value || '{}');
-                        } else if (item.key === 'CompletionRatio') {
-                            completionRatio = JSON.parse(item.value || '{}');
-                        }
-                    } catch (e) {
-                        console.error(t('解析配置失败') + ':', e);
-                    }
-                });
-
-                // 更新配置
-                if (values.fixed_price !== undefined) {
-                    // 设置固定价格，清除倍率
-                    modelPrice[modelName] = parseFloat(values.fixed_price);
-                    delete modelRatio[modelName];
-                    delete completionRatio[modelName];
-                } else {
-                    // 设置倍率，清除固定价格
-                    delete modelPrice[modelName];
-                    if (values.model_ratio !== undefined) {
-                        modelRatio[modelName] = parseFloat(values.model_ratio);
-                    }
-                    if (values.completion_ratio !== undefined) {
-                        completionRatio[modelName] = parseFloat(values.completion_ratio);
-                    }
-                }
-
-                // 保存配置
-                const requestQueue = [];
-
-                requestQueue.push(
-                    API.put('/api/option/', {
-                        key: 'ModelPrice',
-                        value: JSON.stringify(modelPrice, null, 2),
-                    })
-                );
-                requestQueue.push(
-                    API.put('/api/option/', {
-                        key: 'ModelRatio',
-                        value: JSON.stringify(modelRatio, null, 2),
-                    })
-                );
-                requestQueue.push(
-                    API.put('/api/option/', {
-                        key: 'CompletionRatio',
-                        value: JSON.stringify(completionRatio, null, 2),
-                    })
-                );
-
-                const results = await Promise.all(requestQueue);
-                const allSuccess = results.every((r) => r.data.success);
-
-                if (allSuccess) {
-                    showSuccess(editingConfig ? t('更新成功') : t('创建成功'));
-                    setVisible(false);
-                    loadConfigs();
-                    // 通知父组件刷新以同步其他标签页的数据
-                    if (refresh) {
-                        refresh();
-                    }
-                } else {
-                    showError(t('保存失败，请重试'));
-                }
+                showError(t('保存失败，请重试'));
             }
         } catch (error) {
             showError(t('保存失败') + ': ' + error.message);
         }
-    };
-
-    const handleModeChange = async (mode) => {
-        setRatioMode(mode);
-        
-        // 检查固定价格冲突 - 当切换到分段模式时
-        if (mode === 'segmented' && editingConfig?.model_name) {
-            try {
-                const optionsRes = await API.get('/api/option/');
-                if (optionsRes.data.success) {
-                    let modelPrice = {};
-                    optionsRes.data.data.forEach((item) => {
-                        if (item.key === 'ModelPrice') {
-                            modelPrice = JSON.parse(item.value || '{}');
-                        }
-                    });
-                    const fixedPrice = modelPrice[editingConfig.model_name];
-                    if (fixedPrice !== undefined) {
-                        setFixedPriceConflict(fixedPrice);
-                    } else {
-                        setFixedPriceConflict(null);
-                    }
-                }
-            } catch (e) {
-                console.error('检查固定价格失败:', e);
-            }
-        } else {
-            setFixedPriceConflict(null);
-        }
-        
-        if (mode === 'segmented' && formRules.length === 0) {
-            // 切换到分段模式时，如果没有规则，添加一个默认规则
-            const initialRules = [
-                {
-                    input_min: 0,
-                    input_max: 32000,
-                    input_min_exclusive: true,
-                    input_max_exclusive: false,
-                    output_min: 0,
-                    output_max: 200000,
-                    output_min_exclusive: true,
-                    output_max_exclusive: false,
-                    model_ratio: 0.4,
-                    completion_ratio: 2.5,
-                    priority: 100,
-                },
-            ];
-            setFormRules(initialRules);
-            setTimeout(() => {
-                formRef.current?.formApi?.setValue('rules', initialRules);
-            }, 0);
-        }
-    };
-
-    const addRule = () => {
-        const newRule = {
-            input_min: 0,
-            input_max: 0,
-            input_min_exclusive: true,
-            input_max_exclusive: false,
-            output_min: 0,
-            output_max: 0,
-            output_min_exclusive: true,
-            output_max_exclusive: false,
-            model_ratio: 1.0,
-            completion_ratio: 2.0,
-            priority: 50,
-        };
-        const updatedRules = [...formRules, newRule];
-
-        setFormRules(updatedRules);
-
-        setTimeout(() => {
-            formRef.current?.formApi?.setValue('rules', updatedRules);
-        }, 0);
-    };
-
-    const removeRule = (index) => {
-        const updatedRules = formRules.filter((_, i) => i !== index);
-        setFormRules(updatedRules);
-        formRef.current?.formApi?.setValue('rules', updatedRules);
     };
 
     const formatTokenRange = (min, max) => {
@@ -714,19 +476,6 @@ export default function UnifiedRatioEditor({ refresh }) {
             dataIndex: 'model_name',
             key: 'model_name',
             render: (text) => <Text strong>{text}</Text>,
-        },
-        {
-            title: t('倍率模式'),
-            dataIndex: 'rules',
-            key: 'ratio_mode',
-            render: (rules, record) => {
-                const isFixed = checkIsFixedMode(record);
-                return (
-                    <Tag color={isFixed ? 'blue' : 'purple'}>
-                        {isFixed ? t('固定倍率') : t('分段倍率')}
-                    </Tag>
-                );
-            },
         },
         {
             title: t('状态'),
@@ -792,7 +541,7 @@ export default function UnifiedRatioEditor({ refresh }) {
                     <Popconfirm
                         title={t('确认删除此配置？')}
                         content={t('删除后该模型将使用默认倍率计费')}
-                        onConfirm={() => handleDelete(record.model_name, checkIsFixedMode(record))}
+                        onConfirm={() => handleDelete(record.model_name)}
                     >
                         <Button
                             icon={<IconDelete />}
@@ -881,197 +630,42 @@ export default function UnifiedRatioEditor({ refresh }) {
 
                     <Divider margin="20px" />
 
-                    {/* 倍率模式选择 */}
-                    <div style={{ marginBottom: 20 }}>
-                        <Space align="start">
-                            <Text strong style={{ lineHeight: '32px' }}>{t('倍率模式')}：</Text>
-                            <RadioGroup
-                                type="button"
-                                value={ratioMode}
-                                onChange={(e) => handleModeChange(e.target.value)}
-                                buttonSize="middle"
-                            >
-                                <Radio value="fixed">{t('固定倍率')}</Radio>
-                                <Radio value="segmented">{t('分段倍率')}</Radio>
-                            </RadioGroup>
-                        </Space>
-                        <div style={{ marginTop: 8, marginLeft: 0 }}>
-                            <Text type="tertiary" size="small">
-                                {ratioMode === 'fixed'
-                                    ? t('固定倍率说明')
-                                    : t('分段倍率说明')}
-                            </Text>
-                        </div>
-                    </div>
-
                     {/* 固定倍率模式 */}
-                    {ratioMode === 'fixed' && (
-                        <Card
-                            style={{
-                                marginBottom: 16,
-                                backgroundColor: '#f8f9fa',
-                            }}
-                            bodyStyle={{ padding: 20 }}
-                        >
-                            <Space vertical align="start" style={{ width: '100%' }}>
-                                <Text strong>{t('固定倍率设置')}</Text>
-                                <Text type="tertiary" size="small">
-                                    {t('固定价格优先级提示')}
-                                </Text>
+                    <Card
+                        style={{
+                            marginBottom: 16,
+                            backgroundColor: '#f8f9fa',
+                        }}
+                        bodyStyle={{ padding: 20 }}
+                    >
+                        <Space vertical align="start" style={{ width: '100%' }}>
+                            <Text strong>{t('固定倍率设置')}</Text>
+                            <Text type="tertiary" size="small">
+                                {t('固定价格优先级提示')}
+                            </Text>
 
-                                <Form.InputNumber
-                                    field="fixed_price"
-                                    label={t('固定价格')}
-                                    placeholder={t('固定价格说明')}
-                                    min={0}
-                                    step={0.01}
-                                    style={{ width: '100%' }}
-                                    prefix="$"
-                                    initValue={editingConfig?.fixed_price}
-                                    rules={[{ type: 'number', min: 0, message: t('固定价格不能小于0') }]}
-                                />
+                            <Form.InputNumber
+                                field="fixed_price"
+                                label={t('固定价格')}
+                                placeholder={t('固定价格说明')}
+                                min={0}
+                                step={0.01}
+                                style={{ width: '100%' }}
+                                prefix="$"
+                                initValue={editingConfig?.fixed_price}
+                                rules={[{ type: 'number', min: 0, message: t('固定价格不能小于0') }]}
+                            />
 
-                                <Divider margin="12px">{t('或按量计费')}</Divider>
+                            <Divider margin="12px">{t('或按量计费')}</Divider>
 
-                                {/* 价格设置方式选择 */}
-                                <div style={{ width: '100%' }}>
-                                    <Space align="start" style={{ marginBottom: 12 }}>
-                                        <Text strong style={{ lineHeight: '32px' }}>{t('设置方式')}：</Text>
-                                        <RadioGroup
-                                            type="button"
-                                            value={pricingSubMode}
-                                            onChange={(e) => setPricingSubMode(e.target.value)}
-                                            buttonSize="small"
-                                        >
-                                            <Radio value="ratio">{t('按倍率')}</Radio>
-                                            <Radio value="price-usd">{t('按美元价格')}</Radio>
-                                            <Radio value="price-cny">{t('按人民币价格')}</Radio>
-                                        </RadioGroup>
-                                    </Space>
-                                </div>
-
-                                {/* 按倍率设置 */}
-                                {pricingSubMode === 'ratio' && (
-                                    <Space style={{ width: '100%' }}>
-                                        <Form.InputNumber
-                                            field="model_ratio"
-                                            label={t('模型倍率')}
-                                            placeholder={t('输入token倍率')}
-                                            min={0}
-                                            step={0.1}
-                                            style={{ width: 200 }}
-                                            initValue={editingConfig?.model_ratio}
-                                        />
-                                        <Form.InputNumber
-                                            field="completion_ratio"
-                                            label={t('补全倍率')}
-                                            placeholder={t('输出token倍率')}
-                                            min={0}
-                                            step={0.1}
-                                            style={{ width: 200 }}
-                                            initValue={editingConfig?.completion_ratio}
-                                        />
-                                    </Space>
-                                )}
-
-                                {/* 按美元价格设置 */}
-                                {pricingSubMode === 'price-usd' && (
-                                    <>
-                                        <Space style={{ width: '100%' }}>
-                                            <Form.InputNumber
-                                                field="input_price_usd"
-                                                label={t('输入价格')}
-                                                placeholder={t('输入token价格')}
-                                                min={0}
-                                                step={0.01}
-                                                style={{ width: 200 }}
-                                                suffix="$/1M tokens"
-                                                initValue={getFixedRatioInitValues().input_price_usd}
-                                                onChange={handleInputPriceUsdChange}
-                                            />
-                                            <Form.InputNumber
-                                                field="output_price_usd"
-                                                label={t('输出价格')}
-                                                placeholder={t('输出token价格')}
-                                                min={0}
-                                                step={0.01}
-                                                style={{ width: 200 }}
-                                                suffix="$/1M tokens"
-                                                initValue={getFixedRatioInitValues().output_price_usd}
-                                                onChange={handleOutputPriceUsdChange}
-                                            />
-                                        </Space>
-                                        <Text type="tertiary" size="small">
-                                            {t('当前倍率')}：{t('输入')} {formRef.current?.formApi?.getValue('model_ratio')?.toFixed(2) || '0.00'}x，
-                                            {t('输出')} {formRef.current?.formApi?.getValue('completion_ratio')?.toFixed(2) || '0.00'}x
-                                        </Text>
-                                    </>
-                                )}
-
-                                {/* 按人民币价格设置 */}
-                                {pricingSubMode === 'price-cny' && (
-                                    <>
-                                        <Space style={{ width: '100%' }}>
-                                            <Form.InputNumber
-                                                field="input_price_cny"
-                                                label={t('输入价格')}
-                                                placeholder={t('输入token价格')}
-                                                min={0}
-                                                step={0.01}
-                                                style={{ width: 200 }}
-                                                suffix="¥/1M tokens"
-                                                initValue={getFixedRatioInitValues().input_price_cny}
-                                                onChange={handleInputPriceCnyChange}
-                                            />
-                                            <Form.InputNumber
-                                                field="output_price_cny"
-                                                label={t('输出价格')}
-                                                placeholder={t('输出token价格')}
-                                                min={0}
-                                                step={0.01}
-                                                style={{ width: 200 }}
-                                                suffix="¥/1M tokens"
-                                                initValue={getFixedRatioInitValues().output_price_cny}
-                                                onChange={handleOutputPriceCnyChange}
-                                            />
-                                        </Space>
-                                        <Text type="tertiary" size="small">
-                                            {t('当前倍率')}：{t('输入')} {formRef.current?.formApi?.getValue('model_ratio')?.toFixed(2) || '0.00'}x，
-                                            {t('输出')} {formRef.current?.formApi?.getValue('completion_ratio')?.toFixed(2) || '0.00'}x
-                                            （{t('汇率')}：1 USD = {USD_TO_CNY_RATE} CNY）
-                                        </Text>
-                                    </>
-                                )}
-
-                                <Banner
-                                    type="warning"
-                                    description={t('固定价格提示')}
-                                    style={{ marginTop: 12 }}
-                                />
-                            </Space>
-                        </Card>
-                    )}
-
-                    {/* 分段倍率模式 */}
-                    {ratioMode === 'segmented' && (
-                        <>
-                            {/* 固定价格冲突警告 */}
-                            {fixedPriceConflict !== null && (
-                                <Banner
-                                    type="warning"
-                                    icon={<IconInfoCircle />}
-                                    description={t('此模型已配置固定价格') + ` $${fixedPriceConflict}` + t('，将优先使用固定价格计费。如需使用分段倍率，请先删除固定价格配置。')}
-                                    style={{ marginBottom: 16 }}
-                                    closeIcon={null}
-                                />
-                            )}
-                            <div style={{ marginBottom: 16 }}>
+                            {/* 价格设置方式选择 */}
+                            <div style={{ width: '100%' }}>
                                 <Space align="start" style={{ marginBottom: 12 }}>
                                     <Text strong style={{ lineHeight: '32px' }}>{t('设置方式')}：</Text>
                                     <RadioGroup
                                         type="button"
-                                        value={segmentedPricingSubMode}
-                                        onChange={(e) => setSegmentedPricingSubMode(e.target.value)}
+                                        value={pricingSubMode}
+                                        onChange={(e) => setPricingSubMode(e.target.value)}
                                         buttonSize="small"
                                     >
                                         <Radio value="ratio">{t('按倍率')}</Radio>
@@ -1079,294 +673,108 @@ export default function UnifiedRatioEditor({ refresh }) {
                                         <Radio value="price-cny">{t('按人民币价格')}</Radio>
                                     </RadioGroup>
                                 </Space>
-                                <Text type="tertiary" size="small" style={{ display: 'block', marginBottom: 12 }}>
-                                    {segmentedPricingSubMode === 'ratio' && t('分段倍率提示倍率')}
-                                    {segmentedPricingSubMode === 'price-usd' && t('分段倍率提示美元')}
-                                    {segmentedPricingSubMode === 'price-cny' && t('分段倍率提示人民币')}
-                                </Text>
                             </div>
 
-                            <div style={{ marginBottom: 10 }}>
-                                <Space>
-                                    <Text strong>{t('分段规则')}</Text>
-                                    <Button
-                                        icon={<IconPlus />}
-                                        size="small"
-                                        onClick={addRule}
-                                    >
-                                        {t('添加规则')}
-                                    </Button>
+                            {/* 按倍率设置 */}
+                            {pricingSubMode === 'ratio' && (
+                                <Space style={{ width: '100%' }}>
+                                    <Form.InputNumber
+                                        field="model_ratio"
+                                        label={t('模型倍率')}
+                                        placeholder={t('输入token倍率')}
+                                        min={0}
+                                        step={0.1}
+                                        style={{ width: 200 }}
+                                        initValue={editingConfig?.model_ratio}
+                                    />
+                                    <Form.InputNumber
+                                        field="completion_ratio"
+                                        label={t('补全倍率')}
+                                        placeholder={t('输出token倍率')}
+                                        min={0}
+                                        step={0.1}
+                                        style={{ width: 200 }}
+                                        initValue={editingConfig?.completion_ratio}
+                                    />
                                 </Space>
-                            </div>
+                            )}
 
-                            <div>
-                                {formRules.length === 0 && (
-                                    <Text type="tertiary">{t('暂无规则提示')}</Text>
-                                )}
-                                {formRules.map((rule, index) => (
-                                    <Card
-                                        key={index}
-                                        style={{
-                                            marginBottom: 16,
-                                            backgroundColor: '#fafafa',
-                                        }}
-                                        bodyStyle={{ padding: 16 }}
-                                    >
-                                        <Space
-                                            vertical
-                                            align="start"
-                                            style={{ width: '100%' }}
-                                        >
-                                            <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                                                <Text strong>{t('规则')} {index + 1}</Text>
-                                                <Button
-                                                    icon={<IconDelete />}
-                                                    size="small"
-                                                    type="danger"
-                                                    theme="borderless"
-                                                    onClick={() => removeRule(index)}
-                                                >
-                                                    {t('删除')}
-                                                </Button>
-                                            </Space>
+                            {/* 按美元价格设置 */}
+                            {pricingSubMode === 'price-usd' && (
+                                <>
+                                    <Space style={{ width: '100%' }}>
+                                        <Form.InputNumber
+                                            field="input_price_usd"
+                                            label={t('输入价格')}
+                                            placeholder={t('输入token价格')}
+                                            min={0}
+                                            step={0.01}
+                                            style={{ width: 200 }}
+                                            suffix="$/1M tokens"
+                                            initValue={getFixedRatioInitValues().input_price_usd}
+                                            onChange={handleInputPriceUsdChange}
+                                        />
+                                        <Form.InputNumber
+                                            field="output_price_usd"
+                                            label={t('输出价格')}
+                                            placeholder={t('输出token价格')}
+                                            min={0}
+                                            step={0.01}
+                                            style={{ width: 200 }}
+                                            suffix="$/1M tokens"
+                                            initValue={getFixedRatioInitValues().output_price_usd}
+                                            onChange={handleOutputPriceUsdChange}
+                                        />
+                                    </Space>
+                                    <Text type="tertiary" size="small">
+                                        {t('当前倍率')}：{t('输入')} {formRef.current?.formApi?.getValue('model_ratio')?.toFixed(2) || '0.00'}x，
+                                        {t('输出')} {formRef.current?.formApi?.getValue('completion_ratio')?.toFixed(2) || '0.00'}x
+                                    </Text>
+                                </>
+                            )}
 
-                                            <Space wrap>
-                                                <Form.InputNumber
-                                                    field={`rules[${index}].input_min`}
-                                                    label={t('输入最小值')}
-                                                    placeholder={t('0表示无限制')}
-                                                    min={0}
-                                                    style={{ width: 130 }}
-                                                    suffix="tokens"
-                                                    initValue={rule.input_min}
-                                                />
-                                                <Form.Select
-                                                    field={`rules[${index}].input_min_exclusive`}
-                                                    label={t('下限类型')}
-                                                    style={{ width: 100 }}
-                                                    initValue={rule.input_min_exclusive !== false}
-                                                    optionList={[
-                                                        { value: true, label: '大于(>)' },
-                                                        { value: false, label: '大于等于(≥)' },
-                                                    ]}
-                                                />
-                                                <Form.InputNumber
-                                                    field={`rules[${index}].input_max`}
-                                                    label={t('输入最大值')}
-                                                    placeholder={t('0表示无限制')}
-                                                    min={0}
-                                                    style={{ width: 130 }}
-                                                    suffix="tokens"
-                                                    initValue={rule.input_max}
-                                                />
-                                                <Form.Select
-                                                    field={`rules[${index}].input_max_exclusive`}
-                                                    label={t('上限类型')}
-                                                    style={{ width: 100 }}
-                                                    initValue={rule.input_max_exclusive === true}
-                                                    optionList={[
-                                                        { value: false, label: '小于等于(≤)' },
-                                                        { value: true, label: '小于(<)' },
-                                                    ]}
-                                                />
-                                            </Space>
+                            {/* 按人民币价格设置 */}
+                            {pricingSubMode === 'price-cny' && (
+                                <>
+                                    <Space style={{ width: '100%' }}>
+                                        <Form.InputNumber
+                                            field="input_price_cny"
+                                            label={t('输入价格')}
+                                            placeholder={t('输入token价格')}
+                                            min={0}
+                                            step={0.01}
+                                            style={{ width: 200 }}
+                                            suffix="¥/1M tokens"
+                                            initValue={getFixedRatioInitValues().input_price_cny}
+                                            onChange={handleInputPriceCnyChange}
+                                        />
+                                        <Form.InputNumber
+                                            field="output_price_cny"
+                                            label={t('输出价格')}
+                                            placeholder={t('输出token价格')}
+                                            min={0}
+                                            step={0.01}
+                                            style={{ width: 200 }}
+                                            suffix="¥/1M tokens"
+                                            initValue={getFixedRatioInitValues().output_price_cny}
+                                            onChange={handleOutputPriceCnyChange}
+                                        />
+                                    </Space>
+                                    <Text type="tertiary" size="small">
+                                        {t('当前倍率')}：{t('输入')} {formRef.current?.formApi?.getValue('model_ratio')?.toFixed(2) || '0.00'}x，
+                                        {t('输出')} {formRef.current?.formApi?.getValue('completion_ratio')?.toFixed(2) || '0.00'}x
+                                        （{t('汇率')}：1 USD = {USD_TO_CNY_RATE} CNY）
+                                    </Text>
+                                </>
+                            )}
 
-                                            <Space wrap>
-                                                <Form.InputNumber
-                                                    field={`rules[${index}].output_min`}
-                                                    label={t('输出最小值')}
-                                                    placeholder={t('0表示无限制')}
-                                                    min={0}
-                                                    style={{ width: 130 }}
-                                                    suffix="tokens"
-                                                    initValue={rule.output_min}
-                                                />
-                                                <Form.Select
-                                                    field={`rules[${index}].output_min_exclusive`}
-                                                    label={t('下限类型')}
-                                                    style={{ width: 100 }}
-                                                    initValue={rule.output_min_exclusive !== false}
-                                                    optionList={[
-                                                        { value: true, label: '大于(>)' },
-                                                        { value: false, label: '大于等于(≥)' },
-                                                    ]}
-                                                />
-                                                <Form.InputNumber
-                                                    field={`rules[${index}].output_max`}
-                                                    label={t('输出最大值')}
-                                                    placeholder={t('0表示无限制')}
-                                                    min={0}
-                                                    style={{ width: 130 }}
-                                                    suffix="tokens"
-                                                    initValue={rule.output_max}
-                                                />
-                                                <Form.Select
-                                                    field={`rules[${index}].output_max_exclusive`}
-                                                    label={t('上限类型')}
-                                                    style={{ width: 100 }}
-                                                    initValue={rule.output_max_exclusive === true}
-                                                    optionList={[
-                                                        { value: false, label: '小于等于(≤)' },
-                                                        { value: true, label: '小于(<)' },
-                                                    ]}
-                                                />
-                                            </Space>
-
-                                            {/* 按倍率设置 */}
-                                            {segmentedPricingSubMode === 'ratio' && (
-                                                <Space>
-                                                    <Form.InputNumber
-                                                        field={`rules[${index}].model_ratio`}
-                                                        label={t('模型倍率')}
-                                                        placeholder={t('输入token倍率')}
-                                                        min={0}
-                                                        step={0.1}
-                                                        style={{ width: 150 }}
-                                                        rules={[{ required: true, message: t('请输入模型倍率') }]}
-                                                        initValue={rule.model_ratio}
-                                                    />
-                                                    <Form.InputNumber
-                                                        field={`rules[${index}].completion_ratio`}
-                                                        label={t('补全倍率')}
-                                                        placeholder={t('输出token倍率')}
-                                                        min={0}
-                                                        step={0.1}
-                                                        style={{ width: 150 }}
-                                                        rules={[{ required: true, message: t('请输入补全倍率') }]}
-                                                        initValue={rule.completion_ratio}
-                                                    />
-                                                    <Form.InputNumber
-                                                        field={`rules[${index}].priority`}
-                                                        label={t('优先级')}
-                                                        placeholder={t('优先级说明')}
-                                                        min={0}
-                                                        style={{ width: 150 }}
-                                                        initValue={rule.priority}
-                                                    />
-                                                </Space>
-                                            )}
-
-                                            {/* 按美元价格设置 */}
-                                            {segmentedPricingSubMode === 'price-usd' && (
-                                                <>
-                                                    <Space>
-                                                        <Form.InputNumber
-                                                            field={`rules[${index}].input_price_usd`}
-                                                            label={t('输入价格')}
-                                                            placeholder={t('输入token价格')}
-                                                            min={0}
-                                                            step={0.01}
-                                                            style={{ width: 150 }}
-                                                            suffix="$/1M"
-                                                            initValue={getRuleInitValue(rule, 'input_price_usd')}
-                                                            onChange={(val) => {
-                                                                if (!isNaN(val) && val !== '') {
-                                                                    const ratio = calculateRatioFromUsdPrice(parseFloat(val));
-                                                                    formRef.current?.formApi?.setValue(`rules[${index}].model_ratio`, ratio);
-                                                                }
-                                                            }}
-                                                        />
-                                                        <Form.InputNumber
-                                                            field={`rules[${index}].output_price_usd`}
-                                                            label={t('输出价格')}
-                                                            placeholder={t('输出token价格')}
-                                                            min={0}
-                                                            step={0.01}
-                                                            style={{ width: 150 }}
-                                                            suffix="$/1M"
-                                                            initValue={getRuleInitValue(rule, 'output_price_usd')}
-                                                            onChange={(val) => {
-                                                                const inputPrice = formRef.current?.formApi?.getValue(`rules[${index}].input_price_usd`);
-                                                                const parsedInput = parseFloat(inputPrice);
-                                                                if (!isNaN(val) && val !== '' && isFinite(parsedInput) && parsedInput > 0) {
-                                                                    const completionRatio = parseFloat(val) / parsedInput;
-                                                                    formRef.current?.formApi?.setValue(`rules[${index}].completion_ratio`, completionRatio);
-                                                                }
-                                                            }}
-                                                        />
-                                                        <Form.InputNumber
-                                                            field={`rules[${index}].priority`}
-                                                            label={t('优先级')}
-                                                            placeholder={t('优先级说明')}
-                                                            min={0}
-                                                            style={{ width: 100 }}
-                                                            initValue={rule.priority}
-                                                        />
-                                                    </Space>
-                                                    {/* 隐藏的倍率字段 */}
-                                                    <div style={{ display: 'none' }}>
-                                                        <Form.InputNumber field={`rules[${index}].model_ratio`} initValue={rule.model_ratio} />
-                                                        <Form.InputNumber field={`rules[${index}].completion_ratio`} initValue={rule.completion_ratio} />
-                                                    </div>
-                                                </>
-                                            )}
-
-                                            {/* 按人民币价格设置 */}
-                                            {segmentedPricingSubMode === 'price-cny' && (
-                                                <>
-                                                    <Space>
-                                                        <Form.InputNumber
-                                                            field={`rules[${index}].input_price_cny`}
-                                                            label={t('输入价格')}
-                                                            placeholder={t('输入token价格')}
-                                                            min={0}
-                                                            step={0.01}
-                                                            style={{ width: 150 }}
-                                                            suffix="¥/1M"
-                                                            initValue={getRuleInitValue(rule, 'input_price_cny')}
-                                                            onChange={(val) => {
-                                                                if (!isNaN(val) && val !== '') {
-                                                                    const ratio = calculateRatioFromCnyPrice(parseFloat(val));
-                                                                    formRef.current?.formApi?.setValue(`rules[${index}].model_ratio`, ratio);
-                                                                }
-                                                            }}
-                                                        />
-                                                        <Form.InputNumber
-                                                            field={`rules[${index}].output_price_cny`}
-                                                            label={t('输出价格')}
-                                                            placeholder={t('输出token价格')}
-                                                            min={0}
-                                                            step={0.01}
-                                                            style={{ width: 150 }}
-                                                            suffix="¥/1M"
-                                                            initValue={getRuleInitValue(rule, 'output_price_cny')}
-                                                            onChange={(val) => {
-                                                                const inputPrice = formRef.current?.formApi?.getValue(`rules[${index}].input_price_cny`);
-                                                                const parsedInput = parseFloat(inputPrice);
-                                                                if (!isNaN(val) && val !== '' && isFinite(parsedInput) && parsedInput > 0) {
-                                                                    const completionRatio = parseFloat(val) / parsedInput;
-                                                                    formRef.current?.formApi?.setValue(`rules[${index}].completion_ratio`, completionRatio);
-                                                                }
-                                                            }}
-                                                        />
-                                                        <Form.InputNumber
-                                                            field={`rules[${index}].priority`}
-                                                            label={t('优先级')}
-                                                            placeholder={t('优先级说明')}
-                                                            min={0}
-                                                            style={{ width: 100 }}
-                                                            initValue={rule.priority}
-                                                        />
-                                                    </Space>
-                                                    {/* 隐藏的倍率字段 */}
-                                                    <div style={{ display: 'none' }}>
-                                                        <Form.InputNumber field={`rules[${index}].model_ratio`} initValue={rule.model_ratio} />
-                                                        <Form.InputNumber field={`rules[${index}].completion_ratio`} initValue={rule.completion_ratio} />
-                                                    </div>
-                                                </>
-                                            )}
-
-                                            <Text type="tertiary" size="small">
-                                                {t('规则示例')}：{t('输入')}{formatTokenRange(rule.input_min, rule.input_max)}，
-                                                {t('输出')}{formatTokenRange(rule.output_min, rule.output_max)} →
-                                                {t('模型倍率')} {rule.model_ratio || 0}x，{t('补全倍率')} {rule.completion_ratio || 0}x
-                                            </Text>
-                                        </Space>
-                                    </Card>
-                                ))}
-                            </div>
-                        </>
-                    )}
+                            <Banner
+                                type="warning"
+                                description={t('固定价格提示')}
+                                style={{ marginTop: 12 }}
+                            />
+                        </Space>
+                    </Card>
                 </Form>
             </Modal>
         </div>
