@@ -688,7 +688,10 @@ export const modelColorMap = {
 };
 
 export function modelToColor(modelName) {
-  if (!modelName) return baseColors[0];
+  if (!modelName) {
+    console.warn('[modelToColor] received empty modelName');
+    return baseColors[0];
+  }
   // 1. 如果模型在预定义的 modelColorMap 中，使用预定义颜色
   if (modelColorMap[modelName]) {
     return modelColorMap[modelName];
@@ -711,7 +714,10 @@ export function modelToColor(modelName) {
 }
 
 export function stringToColor(str) {
-  if (!str) return colors[0];
+  if (!str) {
+    console.warn('[stringToColor] received empty str');
+    return colors[0];
+  }
   let sum = 0;
   for (let i = 0; i < str.length; i++) {
     sum += str.charCodeAt(i);
@@ -722,6 +728,10 @@ export function stringToColor(str) {
 
 // 渲染带有模型图标的标签
 export function renderModelTag(modelName, options = {}) {
+  if (!modelName) {
+    console.warn('[renderModelTag] received empty modelName, options:', options);
+    return null;
+  }
   const {
     color,
     size = 'default',
