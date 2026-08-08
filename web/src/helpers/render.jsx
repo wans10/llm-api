@@ -688,6 +688,7 @@ export const modelColorMap = {
 };
 
 export function modelToColor(modelName) {
+  if (!modelName) return baseColors[0];
   // 1. 如果模型在预定义的 modelColorMap 中，使用预定义颜色
   if (modelColorMap[modelName]) {
     return modelColorMap[modelName];
@@ -710,6 +711,7 @@ export function modelToColor(modelName) {
 }
 
 export function stringToColor(str) {
+  if (!str) return colors[0];
   let sum = 0;
   for (let i = 0; i < str.length; i++) {
     sum += str.charCodeAt(i);
