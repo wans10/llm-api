@@ -13,18 +13,35 @@ const HTMLToastContent = ({ htmlContent }) => {
   return <div dangerouslySetInnerHTML={{ __html: htmlContent }} />;
 };
 export default HTMLToastContent;
+// v2 AuthFlow 重构后，localStorage 中存储的 user 数据可能是旧格式（扁平）
+// 也可能是新格式（{access_token, session, user: {...}}）
+// 此函数统一从 localStorage 提取真实的用户信息对象
+function getUserFromLocalStorage() {
+  let raw = localStorage.getItem('user');
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    // 新格式：{access_token, user: {...}}
+    if (parsed && parsed.user && typeof parsed.user === 'object') {
+      return parsed.user;
+    }
+    // 旧格式：扁平用户对象
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export function isAdmin() {
-  let user = localStorage.getItem('user');
+  const user = getUserFromLocalStorage();
   if (!user) return false;
-  user = JSON.parse(user);
-  return user.role >= 10;
+  return (user.role ?? 0) >= 10;
 }
 
 export function isRoot() {
-  let user = localStorage.getItem('user');
+  const user = getUserFromLocalStorage();
   if (!user) return false;
-  user = JSON.parse(user);
-  return user.role >= 100;
+  return (user.role ?? 0) >= 100;
 }
 
 export function getSystemName() {
@@ -47,10 +64,9 @@ export function getFavicon() {
 }
 
 export function getUserIdFromLocalStorage() {
-  let user = localStorage.getItem('user');
+  const user = getUserFromLocalStorage();
   if (!user) return -1;
-  user = JSON.parse(user);
-  return user.id;
+  return user.id ?? -1;
 }
 
 export function getFooterHTML() {
