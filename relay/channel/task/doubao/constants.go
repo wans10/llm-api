@@ -14,6 +14,7 @@ var ModelList = []string{
 	"doubao-seedance-2-0-260128",
 	"doubao-seedance-2-0-fast-260128",
 	"doubao-seedance-2-0-mini-260615",
+	"doubao-seedance-2-5-260628",
 }
 
 var ChannelName = "doubao-video"
@@ -47,6 +48,10 @@ var videoPriceTable = map[string]map[videoPriceKey]float64{
 		{hasVideo: false}: 23.0,
 		{hasVideo: true}:  14.0,
 	},
+	"doubao-seedance-2-5-260628": {
+		{hasVideo: false}: 70.0,
+		{hasVideo: true}:  42.0,
+	},
 }
 
 // videoPriceAliases 官方简称 -> videoPriceTable 完整 ID 键。简称是稳定的公开产品名，
@@ -55,6 +60,7 @@ var videoPriceAliases = map[string]string{
 	"doubao-seedance-2.0":      "doubao-seedance-2-0-260128",
 	"doubao-seedance-2.0-fast": "doubao-seedance-2-0-fast-260128",
 	"doubao-seedance-2.0-mini": "doubao-seedance-2-0-mini-260615",
+	"doubao-seedance-2.5":      "doubao-seedance-2-5-260628",
 }
 
 // resolveVideoPriceModel 将模型名（可能是简称）解析为 videoPriceTable 的完整 ID 键。
