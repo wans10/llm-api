@@ -1,4 +1,4 @@
-import {AlibabaCloud, Claude, Gemini, Kimi, OpenAI, ZAI} from '@lobehub/icons'
+import {Claude, DeepSeek, Doubao, Gemini, OpenAI, Qwen} from '@lobehub/icons'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
@@ -47,21 +47,21 @@ const CURATED_MODELS: CuratedModel[] = [
     id: 'qwen3.8-max',
     name: 'Qwen3.8 Max',
     provider: 'Alibaba Cloud',
-    icon: brand(AlibabaCloud.Color),
+    icon: brand(Qwen.Color),
     tagKey: 'Massive context window',
   },
   {
-    id: 'kimi-k3',
-    name: 'Kimi K3',
-    provider: 'Moonshot',
-    icon: brand(Kimi.Color),
+    id: 'doubao-seed-2.1-pro',
+    name: 'Doubao-Seed-2.1 Pro',
+    provider: 'Volcengine',
+    icon: brand(Doubao.Color),
     tagKey: 'Massive context window',
   },
   {
-    id: 'glm-5.2',
-    name: 'GLM 5.2',
-    provider: 'Z.ai',
-    icon: brand(ZAI),
+    id: 'deepseek-v4-pro',
+    name: 'DeepSeek V4 Pro',
+    provider: 'DeepSeek',
+    icon: brand(DeepSeek.Color),
     tagKey: 'Massive context window',
   },
 ]
