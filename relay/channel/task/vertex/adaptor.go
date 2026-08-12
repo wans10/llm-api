@@ -46,9 +46,10 @@ type operationResponse struct {
 	Name     string `json:"name"`
 	Done     bool   `json:"done"`
 	Response struct {
-		Type                  string           `json:"@type"`
-		RaiMediaFilteredCount int              `json:"raiMediaFilteredCount"`
-		Videos                []operationVideo `json:"videos"`
+		Type                    string           `json:"@type"`
+		RaiMediaFilteredCount   int              `json:"raiMediaFilteredCount"`
+		RaiMediaFilteredReasons []string         `json:"raiMediaFilteredReasons"`
+		Videos                  []operationVideo `json:"videos"`
 		BytesBase64Encoded    string           `json:"bytesBase64Encoded"`
 		Encoding              string           `json:"encoding"`
 		Video                 string           `json:"video"`
@@ -302,6 +303,16 @@ func (a *TaskAdaptor) ParseTaskResult(respBody []byte) (*relaycommon.TaskInfo, e
 	if !op.Done {
 		ti.Status = model.TaskStatusInProgress
 		ti.Progress = "50%"
+		return ti, nil
+	}
+	if op.Response.RaiMediaFilteredCount > 0 {
+		ti.Status = model.TaskStatusFailure
+		ti.Progress = "100%"
+		if len(op.Response.RaiMediaFilteredReasons) > 0 {
+			ti.Reason = op.Response.RaiMediaFilteredReasons[0]
+		} else {
+			ti.Reason = "videos were filtered out due to Google's Responsible AI practices"
+		}
 		return ti, nil
 	}
 	ti.Status = model.TaskStatusSuccess
