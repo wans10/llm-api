@@ -84,6 +84,17 @@ export async function updateModelStatus(
 }
 
 /**
+ * Update a single model's sort order (drag-to-reorder, midpoint-insertion value)
+ */
+export async function reorderModel(
+  id: number,
+  sortOrder: number
+): Promise<{ success: boolean; message?: string }> {
+  const res = await api.put('/api/models/reorder', { id, sort_order: sortOrder })
+  return res.data
+}
+
+/**
  * Delete model
  */
 export async function deleteModel(

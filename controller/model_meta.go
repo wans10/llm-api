@@ -160,6 +160,35 @@ func UpdateModelMeta(c *gin.Context) {
 	common.ApiSuccess(c, &m)
 }
 
+// ReorderModels 更新单个模型的排序权重（拖拽排序，基于中点插入法计算新值）
+func ReorderModels(c *gin.Context) {
+	var req struct {
+		Id        int `json:"id"`
+		SortOrder int `json:"sort_order"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	if req.Id <= 0 {
+		common.ApiErrorMsg(c, "无效的模型 ID")
+		return
+	}
+
+	result := model.DB.Model(&model.Model{}).Where("id = ?", req.Id).Update("sort_order", req.SortOrder)
+	if result.Error != nil {
+		common.ApiError(c, result.Error)
+		return
+	}
+	if result.RowsAffected == 0 {
+		common.ApiErrorMsg(c, "模型不存在")
+		return
+	}
+
+	model.RefreshPricing()
+	common.ApiSuccess(c, nil)
+}
+
 // DeleteModelMeta 删除模型
 func DeleteModelMeta(c *gin.Context) {
 	idStr := c.Param("id")

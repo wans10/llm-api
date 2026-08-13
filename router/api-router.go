@@ -352,6 +352,7 @@ func SetApiRouter(router *gin.Engine) {
 			modelsRoute.GET("/:id", controller.GetModelMeta)
 			modelsRoute.POST("/", controller.CreateModelMeta)
 			modelsRoute.PUT("/", controller.UpdateModelMeta)
+			modelsRoute.PUT("/reorder", controller.ReorderModels)
 			modelsRoute.DELETE("/:id", controller.DeleteModelMeta)
 		}
 
