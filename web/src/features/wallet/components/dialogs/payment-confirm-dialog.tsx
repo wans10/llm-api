@@ -12,10 +12,10 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatLocalCurrencyAmount } from '@/lib/currency'
+import { formatCurrencyFromUSD } from '@/lib/currency'
 
 import { DEFAULT_DISCOUNT_RATE } from '../../constants'
-import { formatCurrency, getPaymentIcon } from '../../lib'
+import { getPaymentIcon } from '../../lib'
 import type { PaymentMethod } from '../../types'
 
 interface PaymentConfirmDialogProps {
@@ -28,7 +28,7 @@ interface PaymentConfirmDialogProps {
   calculating: boolean
   processing: boolean
   discountRate?: number
-  usdExchangeRate?: number
+  priceRatio?: number
 }
 
 export function PaymentConfirmDialog({
@@ -41,12 +41,18 @@ export function PaymentConfirmDialog({
   calculating,
   processing,
   discountRate = DEFAULT_DISCOUNT_RATE,
-  usdExchangeRate = 1,
+  priceRatio = 1,
 }: PaymentConfirmDialogProps) {
   const { t } = useTranslation()
+
+  // Convert backend local-currency amount back to USD, then format in configured display currency
+  const payUsd = priceRatio > 0 ? paymentAmount / priceRatio : paymentAmount
   const hasDiscount = discountRate > 0 && discountRate < 1 && paymentAmount > 0
-  const originalAmount = hasDiscount ? paymentAmount / discountRate : 0
-  const discountAmount = hasDiscount ? originalAmount - paymentAmount : 0
+  const originalUsd = hasDiscount ? payUsd / discountRate : 0
+  const savedUsd = hasDiscount ? originalUsd - payUsd : 0
+
+  const fmt = (usd: number) =>
+    formatCurrencyFromUSD(usd, { digitsLarge: 2, digitsSmall: 2, abbreviate: false })
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -66,11 +72,7 @@ export function PaymentConfirmDialog({
               {t('Topup Amount')}
             </span>
             <span className='text-lg font-semibold'>
-              {formatLocalCurrencyAmount(topupAmount * usdExchangeRate, {
-                digitsLarge: 2,
-                digitsSmall: 2,
-                abbreviate: false,
-              })}
+              {fmt(topupAmount)}
             </span>
           </div>
 
@@ -83,11 +85,11 @@ export function PaymentConfirmDialog({
             ) : (
               <div className='flex items-baseline gap-2'>
                 <span className='text-2xl font-semibold'>
-                  {formatCurrency(paymentAmount)}
+                  {fmt(payUsd)}
                 </span>
                 {hasDiscount && (
                   <span className='text-muted-foreground text-sm line-through'>
-                    {formatCurrency(originalAmount)}
+                    {fmt(originalUsd)}
                   </span>
                 )}
               </div>
@@ -99,7 +101,7 @@ export function PaymentConfirmDialog({
               <div className='flex items-center justify-between text-sm'>
                 <span className='text-muted-foreground'>{t('You save')}</span>
                 <span className='font-semibold text-green-600'>
-                  {formatCurrency(discountAmount)}
+                  {fmt(savedUsd)}
                 </span>
               </div>
             </div>

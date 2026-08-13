@@ -16,15 +16,13 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { formatNumber } from '@/lib/format'
+import { formatCurrencyFromUSD } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 
 import {
-  formatCurrency,
   getDiscountLabel,
   getPaymentIcon,
   getMinTopupAmount,
-  calculatePresetPricing,
 } from '../lib'
 import type {
   PaymentMethod,
@@ -41,7 +39,8 @@ interface RechargeFormCardProps {
   selectedPreset: number | null
   onSelectPreset: (preset: PresetAmount) => void
   topupAmount: number
-  onTopupAmountChange: (amount: number) => void
+  displayAmount: number
+  onTopupAmountChange: (localCurrencyAmount: number) => void
   paymentAmount: number
   calculating: boolean
   onPaymentMethodSelect: (method: PaymentMethod) => void
@@ -71,6 +70,7 @@ export function RechargeFormCard({
   selectedPreset,
   onSelectPreset,
   topupAmount,
+  displayAmount,
   onTopupAmountChange,
   paymentAmount,
   calculating,
@@ -95,18 +95,17 @@ export function RechargeFormCard({
   enableWaffoPancakeTopup,
 }: RechargeFormCardProps) {
   const { t } = useTranslation()
-  const [localAmount, setLocalAmount] = useState(topupAmount.toString())
+  const [localAmount, setLocalAmount] = useState(displayAmount.toString())
 
   useEffect(() => {
-    // Empty string must survive, otherwise the field can never be cleared
     setLocalAmount((prev) =>
-      prev === '' && topupAmount === 0 ? prev : topupAmount.toString()
+      prev === '' && displayAmount === 0 ? prev : displayAmount.toString()
     )
-  }, [topupAmount])
+  }, [displayAmount])
 
   const handleAmountChange = (value: string) => {
     setLocalAmount(value)
-    const numValue = Number.parseInt(value) || 0
+    const numValue = Number.parseFloat(value) || 0
     if (numValue >= 0) {
       onTopupAmountChange(numValue)
     }
@@ -214,17 +213,8 @@ export function RechargeFormCard({
                         preset.discount ||
                         topupInfo?.discount?.[preset.value] ||
                         1.0
-                      const {
-                        displayValue,
-                        actualPrice,
-                        savedAmount,
-                        hasDiscount,
-                      } = calculatePresetPricing(
-                        preset.value,
-                        priceRatio,
-                        discount,
-                        usdExchangeRate
-                      )
+                      const hasDiscount = discount < 1.0
+                      const savedUsd = preset.value * (1 - discount)
                       return (
                         <Button
                           key={preset.value}
@@ -239,7 +229,7 @@ export function RechargeFormCard({
                         >
                           <div className='flex w-full items-center justify-between'>
                             <div className='text-base font-semibold sm:text-lg'>
-                              {formatNumber(displayValue)}
+                              {formatCurrencyFromUSD(preset.value, { digitsLarge: 0, digitsSmall: 2, abbreviate: false })}
                             </div>
                             {hasDiscount && (
                               <div className='text-xs font-medium text-green-600'>
@@ -248,11 +238,11 @@ export function RechargeFormCard({
                             )}
                           </div>
                           <div className='text-muted-foreground mt-1.5 w-full text-xs sm:mt-2'>
-                            Pay {formatCurrency(actualPrice)}
-                            {hasDiscount && savedAmount > 0 && (
+                            Pay {formatCurrencyFromUSD(preset.value * discount, { digitsLarge: 0, digitsSmall: 2, abbreviate: false })}
+                            {hasDiscount && savedUsd > 0 && (
                               <span className='text-green-600'>
                                 {' '}
-                                • Save {formatCurrency(savedAmount)}
+                                • Save {formatCurrencyFromUSD(savedUsd, { digitsLarge: 0, digitsSmall: 2, abbreviate: false })}
                               </span>
                             )}
                           </div>
@@ -276,8 +266,8 @@ export function RechargeFormCard({
                     type='number'
                     value={localAmount}
                     onChange={(e) => handleAmountChange(e.target.value)}
-                    min={minTopup}
-                    placeholder={`Minimum ${minTopup}`}
+                    min={minTopup * usdExchangeRate}
+                    placeholder={formatCurrencyFromUSD(minTopup, { digitsLarge: 0, digitsSmall: 2, abbreviate: false })}
                     className='h-9 text-base sm:h-10 sm:text-lg'
                   />
                   <div className='bg-muted/30 flex min-h-9 items-center justify-between gap-2 rounded-md border px-3 lg:min-w-52'>
@@ -288,7 +278,10 @@ export function RechargeFormCard({
                       <Skeleton className='h-5 w-16' />
                     ) : (
                       <span className='text-sm font-semibold'>
-                        {formatCurrency(paymentAmount)}
+                        {formatCurrencyFromUSD(
+                          priceRatio > 0 ? paymentAmount / priceRatio : paymentAmount,
+                          { digitsLarge: 2, digitsSmall: 2, abbreviate: false }
+                        )}
                       </span>
                     )}
                   </div>
