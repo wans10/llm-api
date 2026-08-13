@@ -56,9 +56,11 @@ func getWaffoPancakePayMoney(amount int64, group string) float64 {
 	case operation_setting.QuotaDisplayTypeTokens:
 		dAmount = dAmount.Div(decimal.NewFromFloat(common.QuotaPerUnit))
 	case operation_setting.QuotaDisplayTypeCNY:
-		if operation_setting.Price > 0 {
-			dAmount = dAmount.Div(decimal.NewFromFloat(operation_setting.Price))
+		// WaffoPancake 以美元计价，将人民币金额换算为 USD；Price 未配置时拒绝支付
+		if operation_setting.Price <= 0 {
+			return 0
 		}
+		dAmount = dAmount.Div(decimal.NewFromFloat(operation_setting.Price))
 	}
 
 	topupGroupRatio := common.GetTopupGroupRatio(group)

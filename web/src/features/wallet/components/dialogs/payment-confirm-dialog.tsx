@@ -29,7 +29,7 @@ interface PaymentConfirmDialogProps {
   processing: boolean
   discountRate?: number
   priceRatio?: number
-  usdExchangeRate?: number
+  isLocalCurrencyMode?: boolean
 }
 
 export function PaymentConfirmDialog({
@@ -43,14 +43,15 @@ export function PaymentConfirmDialog({
   processing,
   discountRate = DEFAULT_DISCOUNT_RATE,
   priceRatio = 1,
-  usdExchangeRate = 1,
+  isLocalCurrencyMode = false,
 }: PaymentConfirmDialogProps) {
   const { t } = useTranslation()
 
-  // paymentAmount 是后端返回的本地货币值；统一转换为显示货币：
-  // CNY 模式：paymentAmount=10(CNY) → 10/7.2*7.2 = 10 → ¥10
-  // USD 模式：paymentAmount=72(CNY) → 72/7.2*1  = 10 → $10
-  const payDisplay = priceRatio > 0 ? paymentAmount / priceRatio * usdExchangeRate : paymentAmount
+  // CNY 模式：paymentAmount 已是人民币，直接显示
+  // 其他模式：paymentAmount 是本地货币（Epay 收人民币），除以 priceRatio 转为显示货币
+  const payDisplay = isLocalCurrencyMode
+    ? paymentAmount
+    : (priceRatio > 0 ? paymentAmount / priceRatio : paymentAmount)
   const hasDiscount = discountRate > 0 && discountRate < 1 && paymentAmount > 0
   const originalDisplay = hasDiscount ? payDisplay / discountRate : 0
   const savedDisplay = hasDiscount ? originalDisplay - payDisplay : 0

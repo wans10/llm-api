@@ -74,6 +74,9 @@ export function Wallet(props: WalletProps) {
       : currency?.usdExchangeRate || 1
   }, [currency?.quotaDisplayType, currency?.usdExchangeRate])
 
+  // CNY 模式下 paymentAmount 已是人民币，无需除以 priceRatio 换算
+  const isLocalCurrencyMode = currency?.quotaDisplayType === 'CNY'
+
   const priceRatio = (status?.price as number) || 1
 
   const {
@@ -304,6 +307,7 @@ export function Wallet(props: WalletProps) {
                   loading={topupLoading}
                   priceRatio={priceRatio}
                   usdExchangeRate={effectiveUsdExchangeRate}
+                  isLocalCurrencyMode={isLocalCurrencyMode}
                   onOpenBilling={() => setBillingDialogOpen(true)}
                   creemProducts={topupInfo?.creem_products}
                   enableCreemTopup={topupInfo?.enable_creem_topup}
@@ -350,7 +354,7 @@ export function Wallet(props: WalletProps) {
         processing={processing || waffoProcessing || pancakeProcessing}
         discountRate={getDiscountRate()}
         priceRatio={priceRatio}
-        usdExchangeRate={effectiveUsdExchangeRate}
+        isLocalCurrencyMode={isLocalCurrencyMode}
       />
 
       <TransferDialog

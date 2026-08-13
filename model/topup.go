@@ -55,17 +55,18 @@ func quotaFromTopupAmount(topUp *TopUp, displayType string, price float64) int {
 
 	// Stripe 订单：Money 代表已按分组倍率换算后的美元数，直接 × QuotaPerUnit
 	if topUp.PaymentProvider == PaymentProviderStripe {
-		return int(decimal.NewFromFloat(topUp.Money).Mul(dQuotaPerUnit).IntPart())
+		return common.QuotaFromDecimal(decimal.NewFromFloat(topUp.Money).Mul(dQuotaPerUnit))
 	}
 
 	dAmount := decimal.NewFromInt(topUp.Amount)
 
+	// 注意：displayType 由上层 controller 传入，值等同于 operation_setting.QuotaDisplayTypeCNY
 	if displayType == "CNY" && price > 0 {
 		// Amount 是人民币金额，除以 Price 换算为 USD 等值再 × QuotaPerUnit
 		dAmount = dAmount.Div(decimal.NewFromFloat(price))
 	}
 
-	return int(dAmount.Mul(dQuotaPerUnit).IntPart())
+	return common.QuotaFromDecimal(dAmount.Mul(dQuotaPerUnit))
 }
 
 func (topUp *TopUp) Insert() error {

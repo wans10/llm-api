@@ -420,15 +420,18 @@ func EpayNotify(c *gin.Context) {
 			//user.Quota += topUp.Amount * 500000
 			var quotaToAdd int
 			if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeCNY && operation_setting.Price > 0 {
-				// Money 是人民币支付金额，除以 Price 得 USD 等值，再换算为额度
-				quotaToAdd = int(decimal.NewFromFloat(topUp.Money).
-					Div(decimal.NewFromFloat(operation_setting.Price)).
-					Mul(decimal.NewFromFloat(common.QuotaPerUnit)).
-					IntPart())
+				// Amount 是人民币充值金额，除以 Price 得 USD 等值后换算为额度
+				// 使用 Amount（原始充值金额）而非 Money（含分组倍率和折扣的实际收款金额），
+				// 确保额度只与充值金额挂钩，分组倍率仅影响收费
+				quotaToAdd = common.QuotaFromDecimal(
+					decimal.NewFromInt(int64(topUp.Amount)).
+						Div(decimal.NewFromFloat(operation_setting.Price)).
+						Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
+				)
 			} else {
 				dAmount := decimal.NewFromInt(int64(topUp.Amount))
 				dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-				quotaToAdd = int(dAmount.Mul(dQuotaPerUnit).IntPart())
+				quotaToAdd = common.QuotaFromDecimal(dAmount.Mul(dQuotaPerUnit))
 			}
 			err = model.IncreaseUserQuota(topUp.UserId, quotaToAdd, true)
 			if err != nil {

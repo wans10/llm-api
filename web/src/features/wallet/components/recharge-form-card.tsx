@@ -53,6 +53,7 @@ interface RechargeFormCardProps {
   loading?: boolean
   priceRatio?: number
   usdExchangeRate?: number
+  isLocalCurrencyMode?: boolean
   onOpenBilling?: () => void
   creemProducts?: CreemProduct[]
   enableCreemTopup?: boolean
@@ -84,6 +85,7 @@ export function RechargeFormCard({
   loading,
   priceRatio = 1,
   usdExchangeRate = 1,
+  isLocalCurrencyMode = false,
   onOpenBilling,
   creemProducts,
   enableCreemTopup,
@@ -279,7 +281,9 @@ export function RechargeFormCard({
                     ) : (
                       <span className='text-sm font-semibold'>
                         {formatLocalCurrencyAmount(
-                          priceRatio > 0 ? paymentAmount / priceRatio * usdExchangeRate : paymentAmount,
+                          isLocalCurrencyMode
+                          ? paymentAmount
+                          : (priceRatio > 0 ? paymentAmount / priceRatio : paymentAmount),
                           { digitsLarge: 2, digitsSmall: 2, abbreviate: false }
                         )}
                       </span>

@@ -401,10 +401,11 @@ func getStripePayMoney(amount float64, group string) float64 {
 	case operation_setting.QuotaDisplayTypeTokens:
 		amount = amount / common.QuotaPerUnit
 	case operation_setting.QuotaDisplayTypeCNY:
-		// Stripe 以美元计价，将人民币金额换算为 USD
-		if operation_setting.Price > 0 {
-			amount = amount / operation_setting.Price
+		// Stripe 以美元计价，将人民币金额换算为 USD；Price 未配置时拒绝支付
+		if operation_setting.Price <= 0 {
+			return 0
 		}
+		amount = amount / operation_setting.Price
 	}
 	// Using float64 for monetary calculations is acceptable here due to the small amounts involved
 	topupGroupRatio := common.GetTopupGroupRatio(group)
