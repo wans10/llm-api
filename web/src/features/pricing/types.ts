@@ -40,6 +40,8 @@ export type PricingModel = {
   video_price_table?: VideoPriceTable | null
   /** Pricing version returned by backend, useful for cache busting */
   pricing_version?: string
+  /** Admin-configured display order (0 = unset, floats to end) */
+  sort_order?: number
   /**
    * Optional model metadata fields reserved for backend-provided catalog data.
    * Keep them data-driven; do not synthesize display values on the client.
