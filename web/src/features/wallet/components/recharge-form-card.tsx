@@ -16,7 +16,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { formatCurrencyFromUSD } from '@/lib/currency'
+import { formatLocalCurrencyAmount } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 
 import {
@@ -229,7 +229,7 @@ export function RechargeFormCard({
                         >
                           <div className='flex w-full items-center justify-between'>
                             <div className='text-base font-semibold sm:text-lg'>
-                              {formatCurrencyFromUSD(preset.value, { digitsLarge: 0, digitsSmall: 2, abbreviate: false })}
+                              {formatLocalCurrencyAmount(preset.value, { digitsLarge: 0, digitsSmall: 2, abbreviate: false })}
                             </div>
                             {hasDiscount && (
                               <div className='text-xs font-medium text-green-600'>
@@ -238,11 +238,11 @@ export function RechargeFormCard({
                             )}
                           </div>
                           <div className='text-muted-foreground mt-1.5 w-full text-xs sm:mt-2'>
-                            Pay {formatCurrencyFromUSD(preset.value * discount, { digitsLarge: 0, digitsSmall: 2, abbreviate: false })}
+                            Pay {formatLocalCurrencyAmount(preset.value * discount, { digitsLarge: 0, digitsSmall: 2, abbreviate: false })}
                             {hasDiscount && savedUsd > 0 && (
                               <span className='text-green-600'>
                                 {' '}
-                                • Save {formatCurrencyFromUSD(savedUsd, { digitsLarge: 0, digitsSmall: 2, abbreviate: false })}
+                                • Save {formatLocalCurrencyAmount(savedUsd, { digitsLarge: 0, digitsSmall: 2, abbreviate: false })}
                               </span>
                             )}
                           </div>
@@ -266,8 +266,8 @@ export function RechargeFormCard({
                     type='number'
                     value={localAmount}
                     onChange={(e) => handleAmountChange(e.target.value)}
-                    min={minTopup * usdExchangeRate}
-                    placeholder={formatCurrencyFromUSD(minTopup, { digitsLarge: 0, digitsSmall: 2, abbreviate: false })}
+                    min={minTopup}
+                    placeholder={formatLocalCurrencyAmount(minTopup, { digitsLarge: 0, digitsSmall: 2, abbreviate: false })}
                     className='h-9 text-base sm:h-10 sm:text-lg'
                   />
                   <div className='bg-muted/30 flex min-h-9 items-center justify-between gap-2 rounded-md border px-3 lg:min-w-52'>
@@ -278,7 +278,7 @@ export function RechargeFormCard({
                       <Skeleton className='h-5 w-16' />
                     ) : (
                       <span className='text-sm font-semibold'>
-                        {formatCurrencyFromUSD(
+                        {formatLocalCurrencyAmount(
                           priceRatio > 0 ? paymentAmount / priceRatio : paymentAmount,
                           { digitsLarge: 2, digitsSmall: 2, abbreviate: false }
                         )}

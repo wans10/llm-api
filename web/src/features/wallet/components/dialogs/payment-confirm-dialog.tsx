@@ -12,7 +12,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatCurrencyFromUSD } from '@/lib/currency'
+import { formatLocalCurrencyAmount } from '@/lib/currency'
 
 import { DEFAULT_DISCOUNT_RATE } from '../../constants'
 import { getPaymentIcon } from '../../lib'
@@ -51,8 +51,8 @@ export function PaymentConfirmDialog({
   const originalUsd = hasDiscount ? payUsd / discountRate : 0
   const savedUsd = hasDiscount ? originalUsd - payUsd : 0
 
-  const fmt = (usd: number) =>
-    formatCurrencyFromUSD(usd, { digitsLarge: 2, digitsSmall: 2, abbreviate: false })
+  const fmt = (v: number) =>
+    formatLocalCurrencyAmount(v, { digitsLarge: 2, digitsSmall: 2, abbreviate: false })
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>

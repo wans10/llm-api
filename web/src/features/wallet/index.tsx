@@ -129,7 +129,7 @@ export function Wallet(props: WalletProps) {
       topupAmountInitializedRef.current = true
       const minTopup = getMinTopupAmount(topupInfo)
       setTopupAmount(minTopup)
-      setDisplayAmount(minTopup * effectiveUsdExchangeRate)
+      setDisplayAmount(minTopup)
 
       const defaultPaymentType = getDefaultPaymentType(topupInfo)
       calculatePaymentAmount(minTopup, defaultPaymentType)
@@ -141,25 +141,20 @@ export function Wallet(props: WalletProps) {
     return selectedPaymentMethod?.type || getDefaultPaymentType(topupInfo)
   }, [selectedPaymentMethod, topupInfo])
 
-  // Handle preset selection — displayAmount is the local-currency value shown in the input
+  // Handle preset selection — displayAmount mirrors topupAmount (configured unit, no exchange rate)
   const handleSelectPreset = (preset: PresetAmount) => {
     setTopupAmount(preset.value)
     setSelectedPreset(preset.value)
-    setDisplayAmount(preset.value * effectiveUsdExchangeRate)
+    setDisplayAmount(preset.value)
     calculatePaymentAmount(preset.value, getCurrentPaymentType())
   }
 
-  // Handle custom amount change — receives local-currency value from the input
-  const handleTopupAmountChange = (localCurrencyAmount: number) => {
-    const usdAmount = Math.round(
-      effectiveUsdExchangeRate > 0
-        ? localCurrencyAmount / effectiveUsdExchangeRate
-        : localCurrencyAmount
-    )
-    setDisplayAmount(localCurrencyAmount)
-    setTopupAmount(usdAmount)
+  // Handle custom amount change — value is in configured units (same as preset.value), sent to backend as-is
+  const handleTopupAmountChange = (amount: number) => {
+    setDisplayAmount(amount)
+    setTopupAmount(amount)
     setSelectedPreset(null)
-    calculatePaymentAmount(usdAmount, getCurrentPaymentType())
+    calculatePaymentAmount(amount, getCurrentPaymentType())
   }
 
   // Handle payment method selection
