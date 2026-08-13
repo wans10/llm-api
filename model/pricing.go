@@ -440,6 +440,7 @@ func updatePricing() {
 	}
 
 	// 刷新缓存映射，供高并发快速查询
+	modelEnableGroupsLock.Lock()
 	modelEnableGroups = make(map[string][]string)
 	modelQuotaTypeMap = make(map[string]int)
 	for _, p := range pricingMap {
