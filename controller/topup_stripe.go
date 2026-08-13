@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -396,8 +397,14 @@ func GetChargedAmount(count float64, user model.User) float64 {
 
 func getStripePayMoney(amount float64, group string) float64 {
 	originalAmount := amount
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
+	switch operation_setting.GetQuotaDisplayType() {
+	case operation_setting.QuotaDisplayTypeTokens:
 		amount = amount / common.QuotaPerUnit
+	case operation_setting.QuotaDisplayTypeCNY:
+		// Stripe 以美元计价，将人民币金额换算为 USD
+		if operation_setting.Price > 0 {
+			amount = amount / operation_setting.Price
+		}
 	}
 	// Using float64 for monetary calculations is acceptable here due to the small amounts involved
 	topupGroupRatio := common.GetTopupGroupRatio(group)
@@ -417,8 +424,13 @@ func getStripePayMoney(amount float64, group string) float64 {
 
 func getStripeMinTopup() int64 {
 	minTopup := setting.StripeMinTopUp
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
-		minTopup = minTopup * int(common.QuotaPerUnit)
+	switch operation_setting.GetQuotaDisplayType() {
+	case operation_setting.QuotaDisplayTypeTokens:
+		return int64(minTopup) * int64(common.QuotaPerUnit)
+	case operation_setting.QuotaDisplayTypeCNY:
+		if operation_setting.Price > 0 {
+			return int64(math.Round(float64(minTopup) * operation_setting.Price))
+		}
 	}
 	return int64(minTopup)
 }

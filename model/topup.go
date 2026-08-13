@@ -47,6 +47,27 @@ var (
 	ErrTopUpStatusInvalid    = errors.New("topup status invalid")
 )
 
+// quotaFromTopupAmount 根据显示类型计算应增加的额度。
+// displayType: 当前额度显示类型（"CNY"/"USD"/"TOKENS"）
+// price: 本地货币兑美元汇率（Payment.Price），CNY 模式下用于将人民币换算为 USD 等值额度。
+func quotaFromTopupAmount(topUp *TopUp, displayType string, price float64) int {
+	dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
+
+	// Stripe 订单：Money 代表已按分组倍率换算后的美元数，直接 × QuotaPerUnit
+	if topUp.PaymentProvider == PaymentProviderStripe {
+		return int(decimal.NewFromFloat(topUp.Money).Mul(dQuotaPerUnit).IntPart())
+	}
+
+	dAmount := decimal.NewFromInt(topUp.Amount)
+
+	if displayType == "CNY" && price > 0 {
+		// Amount 是人民币金额，除以 Price 换算为 USD 等值再 × QuotaPerUnit
+		dAmount = dAmount.Div(decimal.NewFromFloat(price))
+	}
+
+	return int(dAmount.Mul(dQuotaPerUnit).IntPart())
+}
+
 func (topUp *TopUp) Insert() error {
 	var err error
 	err = DB.Create(topUp).Error
@@ -317,7 +338,7 @@ func SearchAllTopUps(keyword string, pageInfo *common.PageInfo) (topups []*TopUp
 }
 
 // ManualCompleteTopUp 管理员手动完成订单并给用户充值
-func ManualCompleteTopUp(tradeNo string, callerIp string) error {
+func ManualCompleteTopUp(tradeNo string, displayType string, price float64, callerIp string) error {
 	if tradeNo == "" {
 		return errors.New("未提供订单号")
 	}
@@ -348,17 +369,8 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 			return errors.New("订单状态不是待支付，无法补单")
 		}
 
-		// 计算应充值额度：
-		// - Stripe 订单：Money 代表经分组倍率换算后的美元数量，直接 * QuotaPerUnit
-		// - 其他订单（如易支付）：Amount 为美元数量，* QuotaPerUnit
-		if topUp.PaymentProvider == PaymentProviderStripe {
-			dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-			quotaToAdd = int(decimal.NewFromFloat(topUp.Money).Mul(dQuotaPerUnit).IntPart())
-		} else {
-			dAmount := decimal.NewFromInt(topUp.Amount)
-			dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-			quotaToAdd = int(dAmount.Mul(dQuotaPerUnit).IntPart())
-		}
+		// 计算应充值额度（CNY/Stripe/USD 模式均正确处理）
+		quotaToAdd = quotaFromTopupAmount(topUp, displayType, price)
 		if quotaToAdd <= 0 {
 			return errors.New("无效的充值额度")
 		}
@@ -464,7 +476,7 @@ func RechargeCreem(referenceId string, customerEmail string, customerName string
 	return nil
 }
 
-func RechargeWaffo(tradeNo string, callerIp string) (err error) {
+func RechargeWaffo(tradeNo string, callerIp string, displayType string, price float64) (err error) {
 	if tradeNo == "" {
 		return errors.New("未提供支付单号")
 	}
@@ -495,9 +507,7 @@ func RechargeWaffo(tradeNo string, callerIp string) (err error) {
 			return errors.New("充值订单状态错误")
 		}
 
-		dAmount := decimal.NewFromInt(topUp.Amount)
-		dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-		quotaToAdd = int(dAmount.Mul(dQuotaPerUnit).IntPart())
+		quotaToAdd = quotaFromTopupAmount(topUp, displayType, price)
 		if quotaToAdd <= 0 {
 			return errors.New("无效的充值额度")
 		}
@@ -527,7 +537,7 @@ func RechargeWaffo(tradeNo string, callerIp string) (err error) {
 	return nil
 }
 
-func RechargeWaffoPancake(tradeNo string) (err error) {
+func RechargeWaffoPancake(tradeNo string, displayType string, price float64) (err error) {
 	if tradeNo == "" {
 		return errors.New("未提供支付单号")
 	}
@@ -558,7 +568,7 @@ func RechargeWaffoPancake(tradeNo string) (err error) {
 			return errors.New("充值订单状态错误")
 		}
 
-		quotaToAdd = int(decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)).IntPart())
+		quotaToAdd = quotaFromTopupAmount(topUp, displayType, price)
 		if quotaToAdd <= 0 {
 			return errors.New("无效的充值额度")
 		}

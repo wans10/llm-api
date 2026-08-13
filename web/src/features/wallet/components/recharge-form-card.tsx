@@ -279,7 +279,7 @@ export function RechargeFormCard({
                     ) : (
                       <span className='text-sm font-semibold'>
                         {formatLocalCurrencyAmount(
-                          priceRatio > 0 ? paymentAmount / priceRatio : paymentAmount,
+                          priceRatio > 0 ? paymentAmount / priceRatio * usdExchangeRate : paymentAmount,
                           { digitsLarge: 2, digitsSmall: 2, abbreviate: false }
                         )}
                       </span>

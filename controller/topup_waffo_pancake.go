@@ -52,8 +52,13 @@ func RequestWaffoPancakeAmount(c *gin.Context) {
 
 func getWaffoPancakePayMoney(amount int64, group string) float64 {
 	dAmount := decimal.NewFromInt(amount)
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
+	switch operation_setting.GetQuotaDisplayType() {
+	case operation_setting.QuotaDisplayTypeTokens:
 		dAmount = dAmount.Div(decimal.NewFromFloat(common.QuotaPerUnit))
+	case operation_setting.QuotaDisplayTypeCNY:
+		if operation_setting.Price > 0 {
+			dAmount = dAmount.Div(decimal.NewFromFloat(operation_setting.Price))
+		}
 	}
 
 	topupGroupRatio := common.GetTopupGroupRatio(group)
@@ -517,7 +522,7 @@ func WaffoPancakeWebhook(c *gin.Context) {
 	LockOrder(tradeNo)
 	defer UnlockOrder(tradeNo)
 
-	if err := model.RechargeWaffoPancake(tradeNo); err != nil {
+	if err := model.RechargeWaffoPancake(tradeNo, operation_setting.GetQuotaDisplayType(), operation_setting.Price); err != nil {
 		logger.LogError(c.Request.Context(), fmt.Sprintf("Waffo Pancake 充值处理失败 trade_no=%s event_id=%s order_id=%s client_ip=%s error=%q", tradeNo, event.ID, event.Data.OrderID, c.ClientIP(), err.Error()))
 		c.String(http.StatusInternalServerError, "retry")
 		return

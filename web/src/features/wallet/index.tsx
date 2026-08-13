@@ -350,6 +350,7 @@ export function Wallet(props: WalletProps) {
         processing={processing || waffoProcessing || pancakeProcessing}
         discountRate={getDiscountRate()}
         priceRatio={priceRatio}
+        usdExchangeRate={effectiveUsdExchangeRate}
       />
 
       <TransferDialog

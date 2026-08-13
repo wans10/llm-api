@@ -29,6 +29,7 @@ interface PaymentConfirmDialogProps {
   processing: boolean
   discountRate?: number
   priceRatio?: number
+  usdExchangeRate?: number
 }
 
 export function PaymentConfirmDialog({
@@ -42,14 +43,17 @@ export function PaymentConfirmDialog({
   processing,
   discountRate = DEFAULT_DISCOUNT_RATE,
   priceRatio = 1,
+  usdExchangeRate = 1,
 }: PaymentConfirmDialogProps) {
   const { t } = useTranslation()
 
-  // Convert backend local-currency amount back to USD, then format in configured display currency
-  const payUsd = priceRatio > 0 ? paymentAmount / priceRatio : paymentAmount
+  // paymentAmount 是后端返回的本地货币值；统一转换为显示货币：
+  // CNY 模式：paymentAmount=10(CNY) → 10/7.2*7.2 = 10 → ¥10
+  // USD 模式：paymentAmount=72(CNY) → 72/7.2*1  = 10 → $10
+  const payDisplay = priceRatio > 0 ? paymentAmount / priceRatio * usdExchangeRate : paymentAmount
   const hasDiscount = discountRate > 0 && discountRate < 1 && paymentAmount > 0
-  const originalUsd = hasDiscount ? payUsd / discountRate : 0
-  const savedUsd = hasDiscount ? originalUsd - payUsd : 0
+  const originalDisplay = hasDiscount ? payDisplay / discountRate : 0
+  const savedDisplay = hasDiscount ? originalDisplay - payDisplay : 0
 
   const fmt = (v: number) =>
     formatLocalCurrencyAmount(v, { digitsLarge: 2, digitsSmall: 2, abbreviate: false })
@@ -85,11 +89,11 @@ export function PaymentConfirmDialog({
             ) : (
               <div className='flex items-baseline gap-2'>
                 <span className='text-2xl font-semibold'>
-                  {fmt(payUsd)}
+                  {fmt(payDisplay)}
                 </span>
                 {hasDiscount && (
                   <span className='text-muted-foreground text-sm line-through'>
-                    {fmt(originalUsd)}
+                    {fmt(originalDisplay)}
                   </span>
                 )}
               </div>
@@ -101,7 +105,7 @@ export function PaymentConfirmDialog({
               <div className='flex items-center justify-between text-sm'>
                 <span className='text-muted-foreground'>{t('You save')}</span>
                 <span className='font-semibold text-green-600'>
-                  {fmt(savedUsd)}
+                  {fmt(savedDisplay)}
                 </span>
               </div>
             </div>
