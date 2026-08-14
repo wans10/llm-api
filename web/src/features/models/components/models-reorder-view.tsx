@@ -55,11 +55,13 @@ function ModelRowContent({
   rank,
   vendorMap,
   isMatch,
+  isOverlay,
 }: {
   model: Model
   rank: number
   vendorMap: Record<number, Vendor>
   isMatch: boolean
+  isOverlay?: boolean
 }) {
   const iconKey =
     model.icon ||
@@ -71,7 +73,8 @@ function ModelRowContent({
     <div
       className={cn(
         'bg-card flex items-center gap-3 rounded-lg border px-3 py-2.5 transition-opacity',
-        !isMatch && 'opacity-40'
+        !isMatch && 'opacity-40',
+        isOverlay && 'ring-primary/20 shadow-xl ring-2'
       )}
     >
       <span className='text-muted-foreground w-8 shrink-0 text-right font-mono text-xs tabular-nums'>
@@ -92,12 +95,14 @@ function ModelRowWithHandle({
   rank,
   vendorMap,
   isMatch,
+  isOverlay,
   handleProps,
 }: {
   model: Model
   rank: number
   vendorMap: Record<number, Vendor>
   isMatch: boolean
+  isOverlay?: boolean
   handleProps?: React.HTMLAttributes<HTMLButtonElement>
 }) {
   const { t } = useTranslation()
@@ -118,6 +123,7 @@ function ModelRowWithHandle({
           rank={rank}
           vendorMap={vendorMap}
           isMatch={isMatch}
+          isOverlay={isOverlay}
         />
       </div>
     </div>
@@ -366,14 +372,13 @@ export function ModelsReorderView({
 
           <DragOverlay>
             {activeModel ? (
-              <div className='shadow-xl ring-primary/20 w-full rounded-lg ring-2'>
-                <ModelRowWithHandle
-                  model={activeModel}
-                  rank={activeRank}
-                  vendorMap={vendorMap}
-                  isMatch
-                />
-              </div>
+              <ModelRowWithHandle
+                model={activeModel}
+                rank={activeRank}
+                vendorMap={vendorMap}
+                isMatch
+                isOverlay
+              />
             ) : null}
           </DragOverlay>
         </DndContext>
