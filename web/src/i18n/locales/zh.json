@@ -1459,6 +1459,7 @@
     "Drag {{group}} to reorder": "拖动 {{group}} 以重新排序",
     "Drag to reorder": "拖拽以重新排序",
     "Drag to reorder. Sort order applies only within the current page.": "拖拽调整顺序，排序仅在当前页内生效。",
+    "Drag to reorder. The number on the left is the model's rank.": "拖拽调整顺序，左侧数字为模型的排序位次。",
     "Draw": "绘图",
     "Drawing": "绘图",
     "Drawing logs": "绘制日志",

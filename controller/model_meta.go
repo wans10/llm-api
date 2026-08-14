@@ -11,6 +11,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // GetAllModelsMeta 获取模型列表（分页）
@@ -160,28 +161,50 @@ func UpdateModelMeta(c *gin.Context) {
 	common.ApiSuccess(c, &m)
 }
 
-// ReorderModels 更新单个模型的排序权重（拖拽排序，基于中点插入法计算新值）
+// GetAllModelsForReorder 获取全部模型（不分页），供拖拽排序视图使用
+func GetAllModelsForReorder(c *gin.Context) {
+	modelsMeta, err := model.GetAllModels(0, 10000)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	enrichModels(modelsMeta)
+	common.ApiSuccess(c, modelsMeta)
+}
+
+// ReorderModels 批量更新模型排序权重（拖拽排序，按新顺序重新编号为 1..N）
 func ReorderModels(c *gin.Context) {
 	var req struct {
-		Id        int `json:"id"`
-		SortOrder int `json:"sort_order"`
+		Items []struct {
+			Id        int `json:"id"`
+			SortOrder int `json:"sort_order"`
+		} `json:"items"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		common.ApiError(c, err)
 		return
 	}
-	if req.Id <= 0 {
-		common.ApiErrorMsg(c, "无效的模型 ID")
+	if len(req.Items) == 0 {
+		common.ApiErrorMsg(c, "排序列表不能为空")
 		return
+	}
+	for _, item := range req.Items {
+		if item.Id <= 0 {
+			common.ApiErrorMsg(c, "无效的模型 ID")
+			return
+		}
 	}
 
-	result := model.DB.Model(&model.Model{}).Where("id = ?", req.Id).Update("sort_order", req.SortOrder)
-	if result.Error != nil {
-		common.ApiError(c, result.Error)
-		return
-	}
-	if result.RowsAffected == 0 {
-		common.ApiErrorMsg(c, "模型不存在")
+	err := model.DB.Transaction(func(tx *gorm.DB) error {
+		for _, item := range req.Items {
+			if err := tx.Model(&model.Model{}).Where("id = ?", item.Id).Update("sort_order", item.SortOrder).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		common.ApiError(c, err)
 		return
 	}
 

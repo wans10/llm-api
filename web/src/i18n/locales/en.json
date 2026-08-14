@@ -1459,6 +1459,7 @@
     "Drag {{group}} to reorder": "Drag {{group}} to reorder",
     "Drag to reorder": "Drag to reorder",
     "Drag to reorder. Sort order applies only within the current page.": "Drag to reorder. Sort order applies only within the current page.",
+    "Drag to reorder. The number on the left is the model's rank.": "Drag to reorder. The number on the left is the model's rank.",
     "Draw": "Draw",
     "Drawing": "Drawing",
     "Drawing logs": "Drawing logs",

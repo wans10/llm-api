@@ -189,9 +189,7 @@ export function ModelsTable() {
   if (reorderMode) {
     return (
       <ModelsReorderView
-        models={models}
         vendors={vendors}
-        totalCount={totalCount}
         onExit={() => setReorderMode(false)}
       />
     )

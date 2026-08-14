@@ -113,6 +113,15 @@ export interface GetModelResponse {
 }
 
 /**
+ * Get all models (unpaginated) response — used by the drag-to-reorder view
+ */
+export interface GetAllModelsForReorderResponse {
+  success: boolean
+  message?: string
+  data?: Model[]
+}
+
+/**
  * Get vendors response
  */
 export interface GetVendorsResponse {
