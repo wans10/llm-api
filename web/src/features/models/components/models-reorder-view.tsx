@@ -121,7 +121,19 @@ export function ModelsReorderView({
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const [items, setItems] = useState(models)
+  // Sort by sort_order on init so the reorder view reflects the same order
+  // the pricing page shows (0 = unset, goes last; positive values ascending).
+  const [items, setItems] = useState(() =>
+    [...models].sort((a, b) => {
+      const sa = a.sort_order ?? 0
+      const sb = b.sort_order ?? 0
+      if (sa === 0 && sb === 0) return 0
+      if (sa === 0) return 1
+      if (sb === 0) return -1
+      if (sa !== sb) return sa - sb
+      return (a.model_name ?? '').localeCompare(b.model_name ?? '')
+    })
+  )
 
   const vendorMap = useMemo(() => {
     const map: Record<number, Vendor> = {}
