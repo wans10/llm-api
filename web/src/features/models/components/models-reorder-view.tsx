@@ -149,7 +149,9 @@ export function ModelsReorderView({
   const [activeId, setActiveId] = useState<number | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false)
-  const initialOrderRef = useRef<number[]>([])
+  const initialOrderRef = useRef<Array<{ id: number; sort_order: number }>>(
+    []
+  )
   const hasLoadedRef = useRef(false)
   const dragStartSnapshotRef = useRef<Model[] | null>(null)
 
@@ -167,13 +169,20 @@ export function ModelsReorderView({
       hasLoadedRef.current = true
       const sorted = sortByRank(data.data)
       setItems(sorted)
-      initialOrderRef.current = sorted.map((m) => m.id)
+      initialOrderRef.current = sorted.map((m) => ({
+        id: m.id,
+        sort_order: m.sort_order ?? 0,
+      }))
     }
   }, [data])
 
   const hasChanges = useMemo(() => {
     if (items.length !== initialOrderRef.current.length) return true
-    return items.some((m, i) => m.id !== initialOrderRef.current[i])
+    return items.some(
+      (m, i) =>
+        m.id !== initialOrderRef.current[i]?.id ||
+        (m.sort_order ?? 0) !== initialOrderRef.current[i]?.sort_order
+    )
   }, [items])
 
   const vendorMap = useMemo(() => {
@@ -220,11 +229,12 @@ export function ModelsReorderView({
     const { active, over } = event
     if (!over || active.id === over.id) return
 
-    const oldIndex = items.findIndex((m) => m.id === active.id)
-    const newIndex = items.findIndex((m) => m.id === over.id)
-    if (oldIndex === -1 || newIndex === -1) return
-
-    setItems(arrayMove(items, oldIndex, newIndex))
+    setItems((current) => {
+      const oldIndex = current.findIndex((m) => m.id === active.id)
+      const newIndex = current.findIndex((m) => m.id === over.id)
+      if (oldIndex === -1 || newIndex === -1) return current
+      return arrayMove(current, oldIndex, newIndex)
+    })
   }
 
   function handleDragEnd() {
