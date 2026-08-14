@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
 import axios from 'axios'
 import { Loader2, LogIn, KeyRound } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -27,6 +27,7 @@ import { LegalConsent } from '@/features/auth/components/legal-consent'
 import { OAuthProviders } from '@/features/auth/components/oauth-providers'
 import { loginFormSchema } from '@/features/auth/constants'
 import { useAuthRedirect } from '@/features/auth/hooks/use-auth-redirect'
+import { useOAuthLogin } from '@/features/auth/hooks/use-oauth-login'
 import { useTurnstile } from '@/features/auth/hooks/use-turnstile'
 import { beginPasskeyLogin, finishPasskeyLogin } from '@/features/auth/passkey'
 import type { AuthFormProps } from '@/features/auth/types'
@@ -57,6 +58,9 @@ export function UserAuthForm({
   const legalConsentErrorMessage = t('Please agree to the legal terms first')
   const loginFailedMessage = t('Login failed')
 
+  const [isOidcRedirecting, setIsOidcRedirecting] = useState(false)
+  const autoRedirectTriggered = useRef(false)
+
   const { status } = useStatus()
   const passkeyLoginEnabled = Boolean(
     status?.passkey_login ?? status?.data?.passkey_login
@@ -73,6 +77,7 @@ export function UserAuthForm({
     validateTurnstile,
   } = useTurnstile()
   const { handleLoginSuccess, redirectTo2FA } = useAuthRedirect()
+  const { handleOIDCLogin } = useOAuthLogin(status, redirectTo)
   const setPending2FAFlowToken = useAuthStore(
     (state) => state.auth.setPending2FAFlowToken
   )
@@ -109,6 +114,40 @@ export function UserAuthForm({
       .then(setPasskeySupported)
       .catch(() => setPasskeySupported(false))
   }, [])
+
+  useEffect(() => {
+    if (autoRedirectTriggered.current) return
+    if (!status?.oidc_enabled) return
+    if (!status?.oidc_authorization_endpoint || !status?.oidc_client_id) return
+
+    const params = new URLSearchParams(window.location.search)
+    const forceRedirect =
+      params.get('auto_oidc') === 'true' ||
+      localStorage.getItem('auto_oidc_redirect') === 'true'
+
+    const otherOAuthEnabled =
+      status?.github_oauth ||
+      status?.discord_oauth ||
+      status?.wechat_login ||
+      status?.linuxdo_oauth ||
+      status?.telegram_oauth
+
+    if (!forceRedirect && otherOAuthEnabled) return
+
+    autoRedirectTriggered.current = true
+    setIsOidcRedirecting(true)
+
+    const timer = setTimeout(() => {
+      handleOIDCLogin().finally(() => {
+        // handleOIDCLogin swallows errors internally and shows its own toast.
+        // Reset our loading state so the form is accessible if the redirect fails.
+        setIsOidcRedirecting(false)
+        autoRedirectTriggered.current = false
+      })
+    }, 500)
+
+    return () => clearTimeout(timer)
+  }, [status, handleOIDCLogin])
 
   const form = useForm<z.infer<typeof loginFormSchema>>({
     resolver: zodResolver(loginFormSchema),
@@ -325,9 +364,28 @@ export function UserAuthForm({
 
   return (
     <Form {...form}>
+      {isOidcRedirecting && (
+        <div className='flex flex-col items-center gap-3 py-4'>
+          <Loader2 className='h-6 w-6 animate-spin text-muted-foreground' />
+          <p className='text-sm text-muted-foreground'>
+            {t('Redirecting to OIDC login...')}
+          </p>
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            onClick={() => {
+              setIsOidcRedirecting(false)
+              autoRedirectTriggered.current = false
+            }}
+          >
+            {t('Cancel')}
+          </Button>
+        </div>
+      )}
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className={cn('grid gap-4', className)}
+        className={cn('grid gap-4', className, isOidcRedirecting && 'hidden')}
         {...props}
       >
         {hasAlternativeLogin && alternativeLoginMethods}
