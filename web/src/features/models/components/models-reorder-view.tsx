@@ -171,7 +171,6 @@ export function ModelsReorderView({
   const queryClient = useQueryClient()
   const [items, setItems] = useState<Model[]>([])
   const [activeId, setActiveId] = useState<number | null>(null)
-  const [activeWidth, setActiveWidth] = useState<number | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false)
   const initialOrderRef = useRef<Array<{ id: number; sort_order: number }>>(
@@ -247,7 +246,6 @@ export function ModelsReorderView({
 
   function handleDragStart(event: DragStartEvent) {
     setActiveId(event.active.id as number)
-    setActiveWidth(event.active.rect.current.initial?.width ?? null)
     dragStartSnapshotRef.current = items
   }
 
@@ -265,7 +263,6 @@ export function ModelsReorderView({
 
   function handleDragEnd() {
     setActiveId(null)
-    setActiveWidth(null)
     dragStartSnapshotRef.current = null
     setItems((current) =>
       current.map((m, index) => ({ ...m, sort_order: index + 1 }))
@@ -274,7 +271,6 @@ export function ModelsReorderView({
 
   function handleDragCancel() {
     setActiveId(null)
-    setActiveWidth(null)
     if (dragStartSnapshotRef.current) {
       setItems(dragStartSnapshotRef.current)
       dragStartSnapshotRef.current = null
@@ -370,10 +366,7 @@ export function ModelsReorderView({
 
           <DragOverlay>
             {activeModel ? (
-              <div
-                className='shadow-xl ring-primary/20 rounded-lg ring-2'
-                style={activeWidth ? { width: activeWidth } : undefined}
-              >
+              <div className='shadow-xl ring-primary/20 w-full rounded-lg ring-2'>
                 <ModelRowWithHandle
                   model={activeModel}
                   rank={activeRank}
