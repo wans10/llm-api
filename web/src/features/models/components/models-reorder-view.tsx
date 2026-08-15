@@ -18,6 +18,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { GripVertical, Loader2, RotateCcw, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -370,17 +371,30 @@ export function ModelsReorderView({
             </div>
           </SortableContext>
 
-          <DragOverlay>
-            {activeModel ? (
-              <ModelRowWithHandle
-                model={activeModel}
-                rank={activeRank}
-                vendorMap={vendorMap}
-                isMatch
-                isOverlay
-              />
-            ) : null}
-          </DragOverlay>
+          {/*
+            Rendered via a portal to document.body: the app's page-transition
+            wrapper (see page-transition.tsx AnimatedOutlet) sets an inline
+            `transform` on an ancestor during route animation. Any ancestor
+            with a non-`none` transform becomes the containing block for
+            `position: fixed` descendants, which silently breaks
+            DragOverlay's viewport-relative positioning (renders offset and
+            shrunk). Escaping to `document.body` sidesteps that ancestor
+            chain entirely.
+          */}
+          {createPortal(
+            <DragOverlay>
+              {activeModel ? (
+                <ModelRowWithHandle
+                  model={activeModel}
+                  rank={activeRank}
+                  vendorMap={vendorMap}
+                  isMatch
+                  isOverlay
+                />
+              ) : null}
+            </DragOverlay>,
+            document.body
+          )}
         </DndContext>
       </div>
 
