@@ -49,7 +49,7 @@ func TestVideoPriceTableFastMiniSingleRow(t *testing.T) {
 		baseVal float64 // 基准价（分母）
 	}{
 		{"doubao-seedance-2-0-fast-260128", 22.0, 37.0},
-		{"doubao-seedance-2-0-mini-260615", 14.0, 23.0},
+		{"doubao-seedance-2-0-mini-260615", 5.6, 9.2},
 	} {
 		table, ok := constant.GetVideoPriceTable(tc.model)
 		require.True(t, ok, "%s 应已注册", tc.model)
@@ -60,6 +60,28 @@ func TestVideoPriceTableFastMiniSingleRow(t *testing.T) {
 		assert.InDelta(t, 1.0, row.NoVideoMultiplier, eps)
 		assert.InDelta(t, tc.hasVid/tc.baseVal, row.HasVideoMultiplier, eps)
 	}
+}
+
+// TestVideoPriceTable25Registration 验证 seedance-2.5 注册了 480P/720P 和 1080P 两档。
+func TestVideoPriceTable25Registration(t *testing.T) {
+	const eps = 1e-9
+
+	table, ok := constant.GetVideoPriceTable("doubao-seedance-2-5-260628")
+	require.True(t, ok, "seedance-2.5 应已注册")
+	require.Len(t, table.Rows, 2, "seedance-2.5 应有 480P/720P 和 1080P 两档")
+
+	rowByRes := make(map[string]constant.VideoPriceRow, len(table.Rows))
+	for _, r := range table.Rows {
+		rowByRes[r.Resolution] = r
+	}
+
+	base := rowByRes["480P/720P"]
+	assert.InDelta(t, 1.0, base.NoVideoMultiplier, eps)
+	assert.InDelta(t, 42.0/70.0, base.HasVideoMultiplier, eps)
+
+	p1080 := rowByRes["1080P"]
+	assert.InDelta(t, 55.44/70.0, p1080.NoVideoMultiplier, eps)
+	assert.InDelta(t, 33.12/70.0, p1080.HasVideoMultiplier, eps)
 }
 
 // TestGetVideoInputRatioUnchanged 确认计费真源 GetVideoInputRatio 行为不受展示派生影响。
@@ -74,6 +96,11 @@ func TestGetVideoInputRatioUnchanged(t *testing.T) {
 	require.True(t, ok)
 	assert.InDelta(t, 16.0/46.0, ratio, eps)
 
+	// 2.5
+	ratio, ok = GetVideoInputRatio("doubao-seedance-2-5-260628", "1080p", true)
+	require.True(t, ok)
+	assert.InDelta(t, 33.12/70.0, ratio, eps)
+
 	// 未配置模型返回 (0, false)。
 	_, ok = GetVideoInputRatio("nonexistent-model", "1080p", false)
 	assert.False(t, ok)
@@ -84,7 +111,7 @@ func TestGetVideoInputRatioUnchanged(t *testing.T) {
 func TestVideoPriceAliasResolution(t *testing.T) {
 	const eps = 1e-9
 
-	for _, alias := range []string{"doubao-seedance-2.0", "doubao-seedance-2.0-fast", "doubao-seedance-2.0-mini"} {
+	for _, alias := range []string{"doubao-seedance-2.0", "doubao-seedance-2.0-fast", "doubao-seedance-2.0-mini", "doubao-seedance-2.5"} {
 		// 计费侧：简称与完整 ID 应得到相同倍率。
 		canonical := resolveVideoPriceModel(alias)
 		require.NotEqual(t, alias, canonical, "%s 应有别名映射", alias)
