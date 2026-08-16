@@ -148,9 +148,11 @@ export function SignUpForm({
     setIsOidcRedirecting(true)
 
     oidcRedirectTimerRef.current = setTimeout(() => {
-      handleOIDCLogin().finally(() => {
-        setIsOidcRedirecting(false)
-        autoRedirectTriggered.current = false
+      handleOIDCLogin().then((redirected) => {
+        if (!redirected) {
+          setIsOidcRedirecting(false)
+          autoRedirectTriggered.current = false
+        }
       })
     }, 500)
 

@@ -103,8 +103,8 @@ export function useOAuthLogin(
     }
   }
 
-  const handleOIDCLogin = useCallback(async () => {
-    if (!status?.oidc_authorization_endpoint || !status?.oidc_client_id) return
+  const handleOIDCLogin = useCallback(async (): Promise<boolean> => {
+    if (!status?.oidc_authorization_endpoint || !status?.oidc_client_id) return false
 
     setIsLoading(true)
     try {
@@ -125,8 +125,10 @@ export function useOAuthLogin(
         state
       )
       window.open(url, '_self')
+      return true
     } catch {
       toast.error(t('Failed to start OIDC login'))
+      return false
     } finally {
       setIsLoading(false)
     }
