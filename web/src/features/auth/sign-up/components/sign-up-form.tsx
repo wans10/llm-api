@@ -45,6 +45,7 @@ export function SignUpForm({
   const [isLoading, setIsLoading] = useState(false)
   const [isOidcRedirecting, setIsOidcRedirecting] = useState(false)
   const autoRedirectTriggered = useRef(false)
+  const oidcRedirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [verificationCode, setVerificationCode] = useState('')
   const [agreedToLegal, setAgreedToLegal] = useState(false)
   const [wechatCode, setWeChatCode] = useState('')
@@ -146,16 +147,16 @@ export function SignUpForm({
     autoRedirectTriggered.current = true
     setIsOidcRedirecting(true)
 
-    const timer = setTimeout(() => {
+    oidcRedirectTimerRef.current = setTimeout(() => {
       handleOIDCLogin().finally(() => {
-        // handleOIDCLogin swallows errors internally and shows its own toast.
-        // Reset our loading state so the form is accessible if the redirect fails.
         setIsOidcRedirecting(false)
         autoRedirectTriggered.current = false
       })
     }, 500)
 
-    return () => clearTimeout(timer)
+    return () => {
+      if (oidcRedirectTimerRef.current) clearTimeout(oidcRedirectTimerRef.current)
+    }
   }, [status, handleOIDCLogin])
 
   async function onSubmit(data: z.infer<typeof registerFormSchema>) {
@@ -273,6 +274,10 @@ export function SignUpForm({
             variant='outline'
             size='sm'
             onClick={() => {
+              if (oidcRedirectTimerRef.current) {
+                clearTimeout(oidcRedirectTimerRef.current)
+                oidcRedirectTimerRef.current = null
+              }
               setIsOidcRedirecting(false)
               autoRedirectTriggered.current = false
             }}

@@ -108,7 +108,15 @@ export function useOAuthLogin(
 
     setIsLoading(true)
     try {
-      await resetSession()
+      // Best-effort session reset: clear local tokens regardless of server response
+      // so unauthenticated users (auto-redirect path) are not blocked by 401
+      try {
+        await logout()
+      } catch {
+        // ignore
+      }
+      clearAuthentication()
+
       const state = await createOAuthFlow('oidc', 'login')
 
       const url = buildOIDCOAuthUrl(

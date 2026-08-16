@@ -60,6 +60,7 @@ export function UserAuthForm({
 
   const [isOidcRedirecting, setIsOidcRedirecting] = useState(false)
   const autoRedirectTriggered = useRef(false)
+  const oidcRedirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const { status } = useStatus()
   const passkeyLoginEnabled = Boolean(
@@ -137,16 +138,16 @@ export function UserAuthForm({
     autoRedirectTriggered.current = true
     setIsOidcRedirecting(true)
 
-    const timer = setTimeout(() => {
+    oidcRedirectTimerRef.current = setTimeout(() => {
       handleOIDCLogin().finally(() => {
-        // handleOIDCLogin swallows errors internally and shows its own toast.
-        // Reset our loading state so the form is accessible if the redirect fails.
         setIsOidcRedirecting(false)
         autoRedirectTriggered.current = false
       })
     }, 500)
 
-    return () => clearTimeout(timer)
+    return () => {
+      if (oidcRedirectTimerRef.current) clearTimeout(oidcRedirectTimerRef.current)
+    }
   }, [status, handleOIDCLogin])
 
   const form = useForm<z.infer<typeof loginFormSchema>>({
@@ -375,6 +376,10 @@ export function UserAuthForm({
             variant='outline'
             size='sm'
             onClick={() => {
+              if (oidcRedirectTimerRef.current) {
+                clearTimeout(oidcRedirectTimerRef.current)
+                oidcRedirectTimerRef.current = null
+              }
               setIsOidcRedirecting(false)
               autoRedirectTriggered.current = false
             }}
