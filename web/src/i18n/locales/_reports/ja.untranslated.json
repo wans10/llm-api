@@ -1,14 +1,18 @@
 {
-  "Switch between providers without changing your code. Example prices below, see the pricing page for the full list.": "Switch between providers without changing your code. Example prices below, see the pricing page for the full list.",
+  "100+ more models": "100+ more models",
+  "Agentic & tool use": "Agentic & tool use",
+  "Auto login failed, please choose a login method manually": "Auto login failed, please choose a login method manually",
+  "Best-in-class Chinese": "Best-in-class Chinese",
+  "Default order": "Default order",
+  "Example prices, see pricing page for details": "Example prices, see pricing page for details",
   "Flagship multimodal": "Flagship multimodal",
   "Long context & coding": "Long context & coding",
   "Massive context window": "Massive context window",
-  "Strong value for money": "Strong value for money",
-  "Best-in-class Chinese": "Best-in-class Chinese",
-  "Agentic & tool use": "Agentic & tool use",
-  "Real-time knowledge": "Real-time knowledge",
-  "per 1M tokens": "per 1M tokens",
-  "100+ more models": "100+ more models",
   "OpenAI · Claude · Gemini compatible": "OpenAI · Claude · Gemini compatible",
-  "Example prices, see pricing page for details": "Example prices, see pricing page for details"
+  "per 1M tokens": "per 1M tokens",
+  "Real-time knowledge": "Real-time knowledge",
+  "Redirecting to OIDC login...": "Redirecting to OIDC login...",
+  "Showing {{shown}} of {{total}} models.": "Showing {{shown}} of {{total}} models.",
+  "Strong value for money": "Strong value for money",
+  "Switch between providers without changing your code. Example prices below, see the pricing page for the full list.": "Switch between providers without changing your code. Example prices below, see the pricing page for the full list."
 }

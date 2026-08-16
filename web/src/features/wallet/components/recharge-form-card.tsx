@@ -84,7 +84,7 @@ export function RechargeFormCard({
   topupLink,
   loading,
   priceRatio = 1,
-  usdExchangeRate = 1,
+  usdExchangeRate: _usdExchangeRate = 1,
   isLocalCurrencyMode = false,
   onOpenBilling,
   creemProducts,
