@@ -155,7 +155,12 @@ export function SignUpForm({
     }, 500)
 
     return () => {
-      if (oidcRedirectTimerRef.current) clearTimeout(oidcRedirectTimerRef.current)
+      if (oidcRedirectTimerRef.current) {
+        clearTimeout(oidcRedirectTimerRef.current)
+        oidcRedirectTimerRef.current = null
+        setIsOidcRedirecting(false)
+        autoRedirectTriggered.current = false
+      }
     }
   }, [status, handleOIDCLogin])
 

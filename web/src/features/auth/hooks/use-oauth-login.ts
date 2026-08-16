@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -103,7 +103,7 @@ export function useOAuthLogin(
     }
   }
 
-  const handleOIDCLogin = async () => {
+  const handleOIDCLogin = useCallback(async () => {
     if (!status?.oidc_authorization_endpoint || !status?.oidc_client_id) return
 
     setIsLoading(true)
@@ -130,7 +130,7 @@ export function useOAuthLogin(
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [status, t])
 
   const handleLinuxDOLogin = async () => {
     if (!status?.linuxdo_client_id) return
