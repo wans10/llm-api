@@ -119,14 +119,57 @@
 
   <body>
     <div id="root" translate="no" class="notranslate">
-      <!-- 搜索引擎爬虫语义化占位内容 -->
-      <main style="max-width:800px;margin:40px auto;padding:0 20px;font-family:sans-serif;color:#333;">
-        <h1 style="font-size:22px;font-weight:bold;margin-bottom:12px;">LLM Hub - 一站式人工智能聚合平台</h1>
-        <p style="font-size:15px;line-height:1.8;margin-bottom:16px;">
-          LLM Hub 是一站式人工智能聚合平台与大模型 API 中转站，提供 Claude中转、OpenAI中转、Gemini中转、Claude Fable 5中转、GPT-5.6 Sol中转、DeepSeek中转等 40+ 主流模型接口，全格式兼容 OpenAI，支持国内直连，按量计费，无需海外信用卡。
-        </p>
-        <h2 style="font-size:17px;font-weight:bold;margin-bottom:10px;">支持的 AI 模型与中转服务</h2>
-        <ul style="font-size:14px;line-height:2;padding-left:20px;">
+      <!-- 加载占位：用户看到品牌加载动画，爬虫读取语义内容 -->
+      <style>
+        #app-loading {
+          position: fixed; inset: 0;
+          display: flex; flex-direction: column;
+          align-items: center; justify-content: center;
+          background: #0f0f0f;
+          font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif;
+          z-index: 9999;
+        }
+        #app-loading .logo-wrap {
+          display: flex; align-items: center; gap: 12px; margin-bottom: 32px;
+        }
+        #app-loading .logo-wrap img { width: 44px; height: 44px; border-radius: 10px; }
+        #app-loading .logo-wrap span {
+          font-size: 22px; font-weight: 700; color: #fff; letter-spacing: -0.5px;
+        }
+        #app-loading .spinner {
+          width: 36px; height: 36px;
+          border: 3px solid rgba(255,255,255,0.12);
+          border-top-color: #6366f1;
+          border-radius: 50%;
+          animation: spin 0.75s linear infinite;
+        }
+        #app-loading .hint {
+          margin-top: 20px; font-size: 13px; color: rgba(255,255,255,0.3);
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        /* 爬虫内容：视觉隐藏但可被搜索引擎索引 */
+        #seo-content {
+          position: absolute; width: 1px; height: 1px;
+          overflow: hidden; clip: rect(0,0,0,0);
+          white-space: nowrap;
+        }
+      </style>
+
+      <div id="app-loading">
+        <div class="logo-wrap">
+          <img src="/logo.png" alt="LLM Hub Logo" />
+          <span>LLM Hub</span>
+        </div>
+        <div class="spinner"></div>
+        <p class="hint">一站式人工智能聚合平台</p>
+      </div>
+
+      <!-- 爬虫语义内容（视觉隐藏，搜索引擎可索引） -->
+      <div id="seo-content" aria-hidden="true">
+        <h1>LLM Hub - 一站式人工智能聚合平台</h1>
+        <p>LLM Hub 是一站式人工智能聚合平台与大模型 API 中转站，提供 Claude中转、OpenAI中转、Gemini中转、Claude Fable 5中转、GPT-5.6 Sol中转、DeepSeek中转等 40+ 主流模型接口，全格式兼容 OpenAI，支持国内直连，按量计费，无需海外信用卡。</p>
+        <h2>支持的 AI 模型与中转服务</h2>
+        <ul>
           <li>Claude 中转：Claude Fable 5、Claude 3.7 Sonnet、Claude 3.5 Haiku 等高并发代理</li>
           <li>OpenAI / GPT 中转：GPT-5.6 Sol、GPT-4o、o3-mini、o3 等全系列接入</li>
           <li>Gemini 中转：Gemini 2.5 Pro / Flash 极速响应，国内直连</li>
@@ -134,8 +177,7 @@
           <li>Grok 中转：xAI Grok 3 系列接入，兼容 OpenAI 格式</li>
           <li>兼容 NextChat、Cursor、ChatBox、LobeChat、Cherry Studio 等主流客户端</li>
         </ul>
-        <p style="font-size:13px;color:#888;margin-top:16px;">正在加载应用，请稍候...</p>
-      </main>
+      </div>
     </div>
   </body>
 </html>
