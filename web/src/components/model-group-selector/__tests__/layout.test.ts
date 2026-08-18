@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict'
-import { describe, test } from 'node:test'
+import { describe, expect, test } from 'vitest'
 
 import {
   modelGroupSelectorLayoutClasses,
@@ -11,8 +10,8 @@ describe('model group selector layout', () => {
     const groupScrollClasses =
       modelGroupSelectorLayoutClasses.groupScroll.split(' ')
 
-    assert.ok(groupScrollClasses.includes('auto-rows-[2rem]'))
-    assert.ok(groupScrollClasses.includes('content-start'))
+    expect(groupScrollClasses.includes('auto-rows-[2rem]')).toBeTruthy()
+    expect(groupScrollClasses.includes('content-start')).toBeTruthy()
   })
 
   test('centers the selected group inside its own scroll container', () => {
@@ -32,7 +31,7 @@ describe('model group selector layout', () => {
 
     scrollSelectedOptionIntoView(selectedOption, scrollContainer)
 
-    assert.deepEqual(scrollCalls, [{ top: 76, behavior: 'auto' }])
+    expect(scrollCalls).toEqual([{ top: 76, behavior: 'auto' }])
   })
 
   test('falls back to scrollIntoView when no group container is provided', () => {
@@ -45,6 +44,6 @@ describe('model group selector layout', () => {
 
     scrollSelectedOptionIntoView(selectedOption)
 
-    assert.deepEqual(scrollCalls, [{ block: 'center', inline: 'nearest' }])
+    expect(scrollCalls).toEqual([{ block: 'center', inline: 'nearest' }])
   })
 })
