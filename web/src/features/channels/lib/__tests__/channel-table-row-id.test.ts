@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict'
-import { describe, test } from 'node:test'
+import { describe, expect, test } from 'vitest'
 
 import type { Channel } from '../../types'
 import { getChannelTableRowId, type TagRow } from '../channel-utils'
@@ -17,12 +16,8 @@ describe('channel table row identity', () => {
     const beforeUpdate = [first, updated, third].map(getChannelTableRowId)
     const afterUpdate = [updated, first, third].map(getChannelTableRowId)
 
-    assert.deepEqual(beforeUpdate, [
-      'channel:101',
-      'channel:202',
-      'channel:303',
-    ])
-    assert.deepEqual(afterUpdate, ['channel:202', 'channel:101', 'channel:303'])
+    expect(beforeUpdate).toEqual(['channel:101', 'channel:202', 'channel:303'])
+    expect(afterUpdate).toEqual(['channel:202', 'channel:101', 'channel:303'])
   })
 
   test('uses separate namespaces for tag and channel rows', () => {
@@ -32,7 +27,7 @@ describe('channel table row identity', () => {
       children: [channel(202)],
     } as TagRow
 
-    assert.equal(getChannelTableRowId(tagRow), 'tag:202')
-    assert.equal(getChannelTableRowId(channel(202)), 'channel:202')
+    expect(getChannelTableRowId(tagRow)).toBe('tag:202')
+    expect(getChannelTableRowId(channel(202))).toBe('channel:202')
   })
 })
