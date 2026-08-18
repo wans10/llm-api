@@ -220,11 +220,11 @@ func (a *Adaptor) ConvertEmbeddingRequest(c *gin.Context, info *relaycommon.Rela
 			},
 		}
 
-		// set specific parameters for different models
-		// https://ai.google.dev/api/embeddings?hl=zh-cn#method:-models.embedcontent
-		switch info.UpstreamModelName {
-		case "text-embedding-004", "gemini-embedding-exp-03-07", "gemini-embedding-001":
-			// Only newer models introduced after 2024 support OutputDimensionality
+		// All gemini-embedding-* and text-embedding-00x models support outputDimensionality.
+		// https://ai.google.dev/api/embeddings#method:-models.embedcontent
+		switch {
+		case strings.HasPrefix(info.UpstreamModelName, "gemini-embedding"),
+			strings.HasPrefix(info.UpstreamModelName, "text-embedding-00"):
 			dimensions := lo.FromPtrOr(request.Dimensions, 0)
 			if dimensions > 0 {
 				geminiRequest["outputDimensionality"] = dimensions

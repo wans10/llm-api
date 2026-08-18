@@ -193,7 +193,14 @@ func (a *Adaptor) GetRequestURL(info *relaycommon.RelayInfo) (string, error) {
 
 		if strings.HasPrefix(info.UpstreamModelName, "imagen") {
 			suffix = "predict"
+		} else if isEmbeddingModel(info.UpstreamModelName) || info.RelayMode == constant.RelayModeEmbeddings || info.IsGeminiBatchEmbedding || strings.Contains(info.RequestURLPath, ":embedContent") || strings.Contains(info.RequestURLPath, ":batchEmbedContents") {
+			if info.IsGeminiBatchEmbedding || strings.Contains(info.RequestURLPath, ":batchEmbedContents") {
+				suffix = "batchEmbedContents"
+			} else {
+				suffix = "embedContent"
+			}
 		}
+
 		return a.getRequestUrl(info, info.UpstreamModelName, suffix)
 	} else if a.RequestMode == RequestModeClaude {
 		if info.IsStream {
@@ -322,9 +329,15 @@ func (a *Adaptor) ConvertRerankRequest(c *gin.Context, relayMode int, request dt
 	return nil, nil
 }
 
+func isEmbeddingModel(modelName string) bool {
+	return strings.HasPrefix(modelName, "text-embedding") ||
+		strings.HasPrefix(modelName, "embedding") ||
+		strings.HasPrefix(modelName, "gemini-embedding")
+}
+
 func (a *Adaptor) ConvertEmbeddingRequest(c *gin.Context, info *relaycommon.RelayInfo, request dto.EmbeddingRequest) (any, error) {
-	//TODO implement me
-	return nil, errors.New("not implemented")
+	geminiAdaptor := gemini.Adaptor{}
+	return geminiAdaptor.ConvertEmbeddingRequest(c, info, request)
 }
 
 func (a *Adaptor) ConvertOpenAIResponsesRequest(c *gin.Context, info *relaycommon.RelayInfo, request dto.OpenAIResponsesRequest) (any, error) {
@@ -357,10 +370,18 @@ func (a *Adaptor) DoResponse(c *gin.Context, resp *http.Response, info *relaycom
 			return claudeAdaptor.DoResponse(c, resp, info)
 		case RequestModeGemini:
 			if info.RelayMode == constant.RelayModeGemini {
+				if info.IsGeminiBatchEmbedding ||
+					strings.Contains(info.RequestURLPath, ":embedContent") ||
+					strings.Contains(info.RequestURLPath, ":batchEmbedContents") {
+					return gemini.NativeGeminiEmbeddingHandler(c, resp, info)
+				}
 				return gemini.GeminiTextGenerationHandler(c, info, resp)
 			} else {
 				if strings.HasPrefix(info.UpstreamModelName, "imagen") {
 					return gemini.GeminiImageHandler(c, info, resp)
+				}
+				if isEmbeddingModel(info.UpstreamModelName) || info.RelayMode == constant.RelayModeEmbeddings {
+					return gemini.GeminiEmbeddingHandler(c, info, resp)
 				}
 				return gemini.GeminiChatHandler(c, info, resp)
 			}
