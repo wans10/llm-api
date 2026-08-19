@@ -335,6 +335,8 @@
     "API Base URL *": "API Base URL *",
     "API Endpoints": "API Endpoints",
     "API Info": "API Info",
+    "API Server Address": "API Server Address",
+    "The public URL used in API code examples. Leave empty to use the Server Address.": "The public URL used in API code examples. Leave empty to use the Server Address.",
     "API info added. Click \"Save Settings\" to apply.": "API info added. Click \"Save Settings\" to apply.",
     "API info deleted. Click \"Save Settings\" to apply.": "API info deleted. Click \"Save Settings\" to apply.",
     "API info saved successfully": "API info saved successfully",

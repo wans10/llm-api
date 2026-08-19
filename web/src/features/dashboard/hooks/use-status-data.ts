@@ -43,6 +43,7 @@ export function useFAQ() {
 
 function extractServerAddress(status: SystemStatus | null): string | undefined {
   const raw =
+    (status?.api_server_address as string | undefined) ??
     (status?.server_address as string | undefined) ??
     (status?.serverAddress as string | undefined) ??
     status?.data?.server_address ??

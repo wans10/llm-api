@@ -23,8 +23,10 @@ function getStoredStatusChats(): RawChatConfig {
 
 function extractServerAddress(status: SystemStatus | null) {
   const fromStatus =
+    (status?.api_server_address as string | undefined) ??
     (status?.server_address as string | undefined) ??
     (status?.serverAddress as string | undefined) ??
+    status?.data?.api_server_address ??
     status?.data?.server_address ??
     (status?.data as Record<string, unknown> | undefined)?.serverAddress
 
