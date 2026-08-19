@@ -96,10 +96,14 @@ func ValidateTopUpQuotaCapacity(userId int, creditedQuota int) error {
 	if err := DB.Select("quota").Where("id = ?", userId).First(&user).Error; err != nil {
 		return err
 	}
-	// Only reject if the top-up would cause an overflow. Users whose existing
-	// quota already exceeds MaxQuota (legacy data from before this limit was
-	// introduced) are not blocked from topping up further — the atomic
-	// creditTopUpQuota update will still enforce the ceiling at settlement.
+	// Skip the pre-check for users whose quota already exceeds MaxQuota (legacy
+	// data written before this limit was introduced). Their balance is already
+	// beyond the ceiling; blocking new top-ups adds no safety and only breaks
+	// UX. The atomic creditTopUpQuota UPDATE still enforces the ceiling at
+	// settlement time.
+	if user.Quota >= common.MaxQuota {
+		return nil
+	}
 	if user.Quota >= 0 && user.Quota+creditedQuota >= common.MaxQuota {
 		return ErrTopUpQuotaLimitExceeded
 	}
