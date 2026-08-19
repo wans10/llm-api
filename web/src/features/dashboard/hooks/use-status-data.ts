@@ -1,3 +1,4 @@
+import type { SystemStatus } from '@/features/auth/types'
 import { useStatus } from '@/hooks/use-status'
 
 import type { AnnouncementItem, ApiInfoItem, FAQItem } from '../types'
@@ -38,6 +39,23 @@ export function useAnnouncements() {
  */
 export function useFAQ() {
   return useStatusData<FAQItem>('faq_enabled', 'faq')
+}
+
+function extractServerAddress(status: SystemStatus | null): string | undefined {
+  const raw =
+    (status?.server_address as string | undefined) ??
+    (status?.serverAddress as string | undefined) ??
+    status?.data?.server_address ??
+    (status?.data as Record<string, unknown> | undefined)?.serverAddress
+  return typeof raw === 'string' && raw ? raw : undefined
+}
+
+/**
+ * Get the configured server address from status
+ */
+export function useServerAddress(): string | undefined {
+  const { status } = useStatus()
+  return extractServerAddress(status)
 }
 
 /**
