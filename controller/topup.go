@@ -212,11 +212,21 @@ func getMinTopup() int64 {
 
 func getTopUpQuota(amount int64) (int, error) {
 	quota := decimal.NewFromInt(amount)
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
-		quotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
+	quotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
+	switch operation_setting.GetQuotaDisplayType() {
+	case operation_setting.QuotaDisplayTypeTokens:
+		// amount is in tokens; round down to a whole QuotaPerUnit multiple
 		quota = decimal.NewFromInt(quota.Div(quotaPerUnit).IntPart()).Mul(quotaPerUnit)
-	} else {
-		quota = quota.Mul(decimal.NewFromFloat(common.QuotaPerUnit))
+	case operation_setting.QuotaDisplayTypeCNY:
+		// amount is in CNY; convert to USD first using Price, then to quota
+		if operation_setting.Price > 0 {
+			quota = quota.Div(decimal.NewFromFloat(operation_setting.Price)).Mul(quotaPerUnit)
+		} else {
+			quota = quota.Mul(quotaPerUnit)
+		}
+	default:
+		// USD or other display types: amount is in USD
+		quota = quota.Mul(quotaPerUnit)
 	}
 	return common.QuotaFromDecimalStrict(quota)
 }
@@ -229,12 +239,18 @@ func getMaxTopUpAmount() int64 {
 	maxStoredAmount := decimal.NewFromInt(common.MaxQuota - 1).
 		Div(quotaPerUnit).
 		Floor()
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
+	switch operation_setting.GetQuotaDisplayType() {
+	case operation_setting.QuotaDisplayTypeTokens:
 		return maxStoredAmount.Add(decimal.NewFromInt(1)).
 			Mul(quotaPerUnit).
 			Ceil().
 			Sub(decimal.NewFromInt(1)).
 			IntPart()
+	case operation_setting.QuotaDisplayTypeCNY:
+		// convert max USD amount to CNY
+		if operation_setting.Price > 0 {
+			return maxStoredAmount.Mul(decimal.NewFromFloat(operation_setting.Price)).Floor().IntPart()
+		}
 	}
 	return maxStoredAmount.IntPart()
 }
