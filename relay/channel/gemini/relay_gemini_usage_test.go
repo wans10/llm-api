@@ -514,3 +514,48 @@ func TestGeminiStreamHandlerEmptyUsageMetadataBuildsEstimatedBillingUsage(t *tes
 	require.Equal(t, usage.CompletionTokens, usage.BillingUsage.GeminiUsageMetadata.CandidatesTokenCount)
 	require.True(t, common.GetContextKeyBool(c, constant.ContextKeyLocalCountTokens))
 }
+
+func TestGeminiEmbeddingHandlerMultimodalUsage(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+
+	info := &relaycommon.RelayInfo{
+		OriginModelName: "gemini-embedding-2",
+		ChannelMeta: &relaycommon.ChannelMeta{
+			UpstreamModelName: "gemini-embedding-2",
+		},
+	}
+
+	responseJSON := `{
+		"embedding": {
+			"values": [0.1, 0.2, 0.3]
+		},
+		"usageMetadata": {
+			"promptTokenCount": 259,
+			"totalTokenCount": 259,
+			"promptTokensDetails": [
+				{
+					"modality": "TEXT",
+					"tokenCount": 1
+				},
+				{
+					"modality": "IMAGE",
+					"tokenCount": 258
+				}
+			]
+		}
+	}`
+
+	resp := &http.Response{
+		StatusCode: http.StatusOK,
+		Body:       io.NopCloser(bytes.NewReader([]byte(responseJSON))),
+	}
+
+	usage, err := GeminiEmbeddingHandler(c, info, resp)
+	require.Nil(t, err)
+	require.NotNil(t, usage)
+	require.Equal(t, 259, usage.PromptTokens)
+	require.Equal(t, 1, usage.PromptTokensDetails.TextTokens)
+	require.Equal(t, 258, usage.PromptTokensDetails.ImageTokens)
+}

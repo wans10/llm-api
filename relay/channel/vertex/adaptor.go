@@ -194,11 +194,7 @@ func (a *Adaptor) GetRequestURL(info *relaycommon.RelayInfo) (string, error) {
 		if strings.HasPrefix(info.UpstreamModelName, "imagen") {
 			suffix = "predict"
 		} else if isEmbeddingModel(info.UpstreamModelName) || info.RelayMode == constant.RelayModeEmbeddings || info.IsGeminiBatchEmbedding || strings.Contains(info.RequestURLPath, ":embedContent") || strings.Contains(info.RequestURLPath, ":batchEmbedContents") {
-			if info.IsGeminiBatchEmbedding || strings.Contains(info.RequestURLPath, ":batchEmbedContents") {
-				suffix = "batchEmbedContents"
-			} else {
-				suffix = "embedContent"
-			}
+			suffix = "embedContent"
 		}
 
 		return a.getRequestUrl(info, info.UpstreamModelName, suffix)
@@ -336,8 +332,38 @@ func isEmbeddingModel(modelName string) bool {
 }
 
 func (a *Adaptor) ConvertEmbeddingRequest(c *gin.Context, info *relaycommon.RelayInfo, request dto.EmbeddingRequest) (any, error) {
-	geminiAdaptor := gemini.Adaptor{}
-	return geminiAdaptor.ConvertEmbeddingRequest(c, info, request)
+	if request.Input == nil {
+		return nil, errors.New("input is required")
+	}
+
+	inputs := request.ParseInput()
+	if len(inputs) == 0 {
+		return nil, errors.New("input is empty")
+	}
+
+	parts := make([]dto.GeminiPart, 0, len(inputs))
+	for _, input := range inputs {
+		parts = append(parts, dto.GeminiPart{
+			Text: input,
+		})
+	}
+
+	vertexReq := map[string]interface{}{
+		"content": dto.GeminiChatContent{
+			Parts: parts,
+		},
+	}
+
+	switch {
+	case strings.HasPrefix(info.UpstreamModelName, "gemini-embedding"),
+		strings.HasPrefix(info.UpstreamModelName, "text-embedding-00"):
+		dimensions := lo.FromPtrOr(request.Dimensions, 0)
+		if dimensions > 0 {
+			vertexReq["outputDimensionality"] = dimensions
+		}
+	}
+
+	return vertexReq, nil
 }
 
 func (a *Adaptor) ConvertOpenAIResponsesRequest(c *gin.Context, info *relaycommon.RelayInfo, request dto.OpenAIResponsesRequest) (any, error) {

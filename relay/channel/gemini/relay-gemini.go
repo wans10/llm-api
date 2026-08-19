@@ -422,32 +422,48 @@ func GeminiEmbeddingHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *h
 		return nil, types.NewOpenAIError(readErr, types.ErrorCodeBadResponseBody, http.StatusInternalServerError)
 	}
 
-	var geminiResponse dto.GeminiBatchEmbeddingResponse
-	if jsonErr := common.Unmarshal(responseBody, &geminiResponse); jsonErr != nil {
-		return nil, types.NewOpenAIError(jsonErr, types.ErrorCodeBadResponseBody, http.StatusInternalServerError)
-	}
-
 	// convert to openai format response
 	openAIResponse := dto.OpenAIEmbeddingResponse{
 		Object: "list",
-		Data:   make([]dto.OpenAIEmbeddingResponseItem, 0, len(geminiResponse.Embeddings)),
 		Model:  info.UpstreamModelName,
 	}
 
-	for i, embedding := range geminiResponse.Embeddings {
-		openAIResponse.Data = append(openAIResponse.Data, dto.OpenAIEmbeddingResponseItem{
-			Object:    "embedding",
-			Embedding: embedding.Values,
-			Index:     i,
-		})
+	var usage *dto.Usage
+	var geminiBatchResponse dto.GeminiBatchEmbeddingResponse
+	if jsonErr := common.Unmarshal(responseBody, &geminiBatchResponse); jsonErr == nil && len(geminiBatchResponse.Embeddings) > 0 {
+		openAIResponse.Data = make([]dto.OpenAIEmbeddingResponseItem, 0, len(geminiBatchResponse.Embeddings))
+		for i, embedding := range geminiBatchResponse.Embeddings {
+			if embedding != nil {
+				openAIResponse.Data = append(openAIResponse.Data, dto.OpenAIEmbeddingResponseItem{
+					Object:    "embedding",
+					Embedding: embedding.Values,
+					Index:     i,
+				})
+			}
+		}
+		if geminiBatchResponse.UsageMetadata != nil {
+			usage = relayconvert.UsageFromGeminiMetadata(geminiBatchResponse.UsageMetadata, info.GetEstimatePromptTokens())
+		}
+	} else {
+		var geminiSingleResponse dto.GeminiEmbeddingResponse
+		if jsonErr := common.Unmarshal(responseBody, &geminiSingleResponse); jsonErr != nil {
+			return nil, types.NewOpenAIError(jsonErr, types.ErrorCodeBadResponseBody, http.StatusInternalServerError)
+		}
+		openAIResponse.Data = []dto.OpenAIEmbeddingResponseItem{
+			{
+				Object:    "embedding",
+				Embedding: geminiSingleResponse.Embedding.Values,
+				Index:     0,
+			},
+		}
+		if geminiSingleResponse.UsageMetadata != nil {
+			usage = relayconvert.UsageFromGeminiMetadata(geminiSingleResponse.UsageMetadata, info.GetEstimatePromptTokens())
+		}
 	}
 
-	// calculate usage
-	// https://ai.google.dev/gemini-api/docs/pricing?hl=zh-cn#text-embedding-004
-	// Google has not yet clarified how embedding models will be billed
-	// refer to openai billing method to use input tokens billing
-	// https://platform.openai.com/docs/guides/embeddings#what-are-embeddings
-	usage := service.ResponseText2Usage(c, "", info.UpstreamModelName, info.GetEstimatePromptTokens())
+	if usage == nil {
+		usage = service.ResponseText2Usage(c, "", info.UpstreamModelName, info.GetEstimatePromptTokens())
+	}
 	openAIResponse.Usage = *usage
 
 	jsonResponse, jsonErr := common.Marshal(openAIResponse)
