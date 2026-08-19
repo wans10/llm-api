@@ -239,7 +239,7 @@ export interface TopupRecord {
   id: number
   /** User ID */
   user_id: number
-  /** Topup amount (quota) */
+  /** Topup amount in local currency (CNY in CNY mode, USD in USD/TOKENS mode). NOT a quota value. */
   amount: number
   /** Payment amount (actual money paid) */
   money: number

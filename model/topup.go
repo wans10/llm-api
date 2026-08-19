@@ -534,6 +534,11 @@ func ManualCompleteTopUp(tradeNo string, displayType string, price float64, call
 	RecordTopupLog(userId, fmt.Sprintf("管理员补单成功，充值金额: %v，支付金额：%f", logger.FormatQuota(quotaToAdd), payMoney), callerIp, paymentMethod, "admin")
 	return nil
 }
+// RechargeCreem settles a Creem order. Unlike Epay/Waffo/Stripe, Creem uses
+// the pre-configured quota value stored in topUp.Amount at order creation time
+// (set from the product's Quota field in the admin backend). It does NOT apply
+// the runtime exchange rate (Price). If Price changes, existing Creem product
+// configurations must be updated manually by the administrator.
 func RechargeCreem(referenceId string, customerEmail string, customerName string, callerIp string) (err error) {
 	if referenceId == "" {
 		return errors.New("未提供支付单号")
