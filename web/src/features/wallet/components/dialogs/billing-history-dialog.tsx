@@ -27,7 +27,8 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
-import { formatCurrencyFromUSD } from '@/lib/currency'
+import { formatCurrencyFromUSD, formatLocalCurrencyAmount } from '@/lib/currency'
+import { useSystemConfig } from '@/hooks/use-system-config'
 import { formatNumber } from '@/lib/format'
 
 import { useBillingHistory } from '../../hooks/use-billing-history'
@@ -47,6 +48,8 @@ export function BillingHistoryDialog({
   onOpenChange,
 }: BillingHistoryDialogProps) {
   const { t } = useTranslation()
+  const { currency } = useSystemConfig()
+  const isLocalCurrencyMode = currency?.quotaDisplayType === 'CNY'
   const {
     records,
     total,
@@ -223,7 +226,9 @@ export function BillingHistoryDialog({
                             {t('Amount')}
                           </Label>
                           <div className='text-sm font-semibold'>
-                            {formatCurrencyFromUSD(record.amount, {
+                            {isLocalCurrencyMode
+                              ? formatLocalCurrencyAmount(record.amount, { digitsLarge: 2, digitsSmall: 2, abbreviate: false })
+                              : formatCurrencyFromUSD(record.amount, {
                               digitsLarge: 2,
                               digitsSmall: 2,
                               abbreviate: false,
