@@ -189,7 +189,8 @@ export function ModelsReorderView({
   const { data, isLoading } = useQuery({
     queryKey: modelsQueryKeys.reorderList(),
     queryFn: getAllModelsForReorder,
-    staleTime: Infinity,
+    staleTime: 0,
+    refetchOnMount: 'always',
     refetchOnWindowFocus: false,
   })
 
