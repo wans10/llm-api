@@ -607,6 +607,8 @@
     "Base URL of your Uptime Kuma instance": "您的 Uptime Kuma 實例的基礎 URL",
     "Baseline": "基準",
     "Baseline price": "基準價",
+    "Baseline price/s": "基準價/秒",
+    "Price per second": "每秒單價",
     "Basic Authentication": "基本身份驗證",
     "Basic Configuration": "基本設定",
     "Basic Info": "基本資訊",

@@ -35,3 +35,35 @@ func GetVideoPriceTable(modelName string) (VideoPriceTable, bool) {
 	t, ok := videoPriceRegistry[modelName]
 	return t, ok
 }
+
+// VideoSecondPriceRow 按秒计费模型的一个分辨率档。
+// Multiplier 相对该模型 720p 基准价（= defaultModelPrice 中的值）的倍率。
+type VideoSecondPriceRow struct {
+	Resolution string  `json:"resolution"` // "720p" | "1080p" | "1024p" | "4K"
+	Multiplier float64 `json:"multiplier"` // price_at_res / price_at_720p_baseline
+}
+
+// VideoSecondPriceTable 按秒计费模型的完整分辨率单价矩阵。
+type VideoSecondPriceTable struct {
+	Rows []VideoSecondPriceRow `json:"rows"`
+}
+
+var (
+	videoSecondPriceRegistry     = map[string]VideoSecondPriceTable{}
+	videoSecondPriceRegistryLock sync.RWMutex
+)
+
+// RegisterVideoSecondPriceTable 由 sora/gemini 等按秒计费渠道适配器在 init() 中调用。
+func RegisterVideoSecondPriceTable(modelName string, table VideoSecondPriceTable) {
+	videoSecondPriceRegistryLock.Lock()
+	defer videoSecondPriceRegistryLock.Unlock()
+	videoSecondPriceRegistry[modelName] = table
+}
+
+// GetVideoSecondPriceTable 供定价展示读取按秒计费模型的分辨率单价矩阵。
+func GetVideoSecondPriceTable(modelName string) (VideoSecondPriceTable, bool) {
+	videoSecondPriceRegistryLock.RLock()
+	defer videoSecondPriceRegistryLock.RUnlock()
+	t, ok := videoSecondPriceRegistry[modelName]
+	return t, ok
+}

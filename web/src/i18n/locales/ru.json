@@ -607,6 +607,8 @@
     "Base URL of your Uptime Kuma instance": "Базовый URL вашего экземпляра Uptime Kuma",
     "Baseline": "База",
     "Baseline price": "Базовая цена",
+    "Baseline price/s": "Базовая цена/с",
+    "Price per second": "Цена за секунду",
     "Basic Authentication": "Базовая аутентификация",
     "Basic Configuration": "Базовая конфигурация",
     "Basic Info": "Основная информация",

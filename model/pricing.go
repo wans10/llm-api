@@ -37,7 +37,8 @@ type Pricing struct {
 	SupportedEndpointTypes []constant.EndpointType   `json:"supported_endpoint_types"`
 	BillingMode            string                    `json:"billing_mode,omitempty"`
 	BillingExpr            string                    `json:"billing_expr,omitempty"`
-	VideoPriceTable        *constant.VideoPriceTable `json:"video_price_table,omitempty"`
+	VideoPriceTable        *constant.VideoPriceTable       `json:"video_price_table,omitempty"`
+	VideoSecondPriceTable  *constant.VideoSecondPriceTable `json:"video_second_price_table,omitempty"`
 	PricingVersion         string                    `json:"pricing_version,omitempty"`
 }
 
@@ -412,6 +413,9 @@ func updatePricing() {
 		}
 		if vpt, ok := constant.GetVideoPriceTable(model); ok {
 			pricing.VideoPriceTable = &vpt
+		}
+		if vspt, ok := constant.GetVideoSecondPriceTable(model); ok {
+			pricing.VideoSecondPriceTable = &vspt
 		}
 		pricingMap = append(pricingMap, pricing)
 	}

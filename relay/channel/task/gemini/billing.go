@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/QuantumNous/new-api/constant"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 )
 
@@ -153,5 +154,35 @@ func VeoResolutionRatio(modelName, resolution string) float64 {
 		return 1.0 // veo-3.0 and others: no 4K surcharge documented
 	default:
 		return 1.0
+	}
+}
+
+// veoSecondPriceRows 各 Veo 3.1 GA 模型分辨率档倍率，相对 720p 基准（defaultModelPrice 中的值）。
+// preview 版价格已过期，不注册。
+// 倍率来源 Gemini API 官方定价（视频+音频，付费层，按秒）：
+//
+//	veo-3.1-generate-001:      720p=$0.40  1080p=$0.40  4K=$0.60
+//	veo-3.1-fast-generate-001: 720p=$0.10  1080p=$0.12  4K=$0.30
+//	veo-3.1-lite-generate-001: 720p=$0.05  1080p=$0.08  4K 不支持
+var veoSecondPriceRows = map[string][]constant.VideoSecondPriceRow{
+	"veo-3.1-generate-001": {
+		{Resolution: "720p",  Multiplier: 1.0},
+		{Resolution: "1080p", Multiplier: 1.0}, // $0.40 / $0.40
+		{Resolution: "4K",    Multiplier: 1.5}, // $0.60 / $0.40
+	},
+	"veo-3.1-fast-generate-001": {
+		{Resolution: "720p",  Multiplier: 1.0},
+		{Resolution: "1080p", Multiplier: 1.2}, // $0.12 / $0.10
+		{Resolution: "4K",    Multiplier: 3.0}, // $0.30 / $0.10
+	},
+	"veo-3.1-lite-generate-001": {
+		{Resolution: "720p",  Multiplier: 1.0},
+		{Resolution: "1080p", Multiplier: 1.6}, // $0.08 / $0.05
+	},
+}
+
+func init() {
+	for modelName, rows := range veoSecondPriceRows {
+		constant.RegisterVideoSecondPriceTable(modelName, constant.VideoSecondPriceTable{Rows: rows})
 	}
 }

@@ -607,6 +607,8 @@
     "Base URL of your Uptime Kuma instance": "URL cơ sở của phiên bản Uptime Kuma của bạn",
     "Baseline": "Chuẩn",
     "Baseline price": "Giá chuẩn",
+    "Baseline price/s": "Giá chuẩn/giây",
+    "Price per second": "Giá mỗi giây",
     "Basic Authentication": "Xác thực cơ bản",
     "Basic Configuration": "Cấu hình cơ bản",
     "Basic Info": "Thông tin cơ bản",

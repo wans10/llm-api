@@ -607,6 +607,8 @@
     "Base URL of your Uptime Kuma instance": "Uptime KumaインスタンスのベースURL",
     "Baseline": "基準",
     "Baseline price": "基準価格",
+    "Baseline price/s": "基準価格/秒",
+    "Price per second": "1秒あたりの単価",
     "Basic Authentication": "基本認証",
     "Basic Configuration": "基本設定",
     "Basic Info": "基本情報",

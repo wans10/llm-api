@@ -38,6 +38,8 @@ export type PricingModel = {
   billing_expr?: string
   /** Video resolution pricing matrix; multipliers relative to input baseline */
   video_price_table?: VideoPriceTable | null
+  /** Per-second resolution pricing matrix (Sora / Veo); multipliers relative to 720p baseline */
+  video_second_price_table?: VideoSecondPriceTable | null
   /** Pricing version returned by backend, useful for cache busting */
   pricing_version?: string
   /** Admin-configured display order (0 = unset, floats to end) */
@@ -69,6 +71,17 @@ export type VideoPriceRow = {
 /** Full video resolution pricing matrix for a model. */
 export type VideoPriceTable = {
   rows: VideoPriceRow[]
+}
+
+/** One resolution row of a per-second billing matrix (Sora / Veo). */
+export type VideoSecondPriceRow = {
+  resolution: string
+  multiplier: number
+}
+
+/** Full per-second resolution pricing matrix for a model. */
+export type VideoSecondPriceTable = {
+  rows: VideoSecondPriceRow[]
 }
 /** Functional capabilities a model exposes. */
 export type ModelCapability =
