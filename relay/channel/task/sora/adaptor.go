@@ -123,8 +123,15 @@ func (a *TaskAdaptor) EstimateBilling(c *gin.Context, info *relaycommon.RelayInf
 		"seconds": float64(seconds),
 		"size":    1,
 	}
-	if size == "1792x1024" || size == "1024x1792" {
+	// sora-2-pro 分辨率倍率（相对 720p 基准 $0.30/s）：
+	//   1024p (1792x1024 / 1024x1792): $0.50/$0.30 ≈ 1.6667×
+	//   1080p (1920x1080 / 1080x1920): $0.70/$0.30 ≈ 2.3333×
+	// sora-2 仅有 720p，倍率恒为 1.0。
+	switch size {
+	case "1792x1024", "1024x1792":
 		ratios["size"] = 1.666667
+	case "1920x1080", "1080x1920":
+		ratios["size"] = 2.333333
 	}
 	return ratios
 }
