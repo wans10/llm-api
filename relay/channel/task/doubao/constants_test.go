@@ -49,7 +49,7 @@ func TestVideoPriceTableFastMiniSingleRow(t *testing.T) {
 		baseVal float64 // 基准价（分母）
 	}{
 		{"doubao-seedance-2-0-fast-260128", 22.0, 37.0},
-		{"doubao-seedance-2-0-mini-260615", 5.6, 9.2},
+		{"doubao-seedance-2-0-mini-260615", 14.0, 23.0},
 	} {
 		table, ok := constant.GetVideoPriceTable(tc.model)
 		require.True(t, ok, "%s 应已注册", tc.model)
@@ -80,8 +80,8 @@ func TestVideoPriceTable25Registration(t *testing.T) {
 	assert.InDelta(t, 42.0/70.0, base.HasVideoMultiplier, eps)
 
 	p1080 := rowByRes["1080P"]
-	assert.InDelta(t, 55.44/70.0, p1080.NoVideoMultiplier, eps)
-	assert.InDelta(t, 33.12/70.0, p1080.HasVideoMultiplier, eps)
+	assert.InDelta(t, 77.0/70.0, p1080.NoVideoMultiplier, eps)
+	assert.InDelta(t, 46.0/70.0, p1080.HasVideoMultiplier, eps)
 }
 
 // TestGetVideoInputRatioUnchanged 确认计费真源 GetVideoInputRatio 行为不受展示派生影响。
@@ -99,7 +99,7 @@ func TestGetVideoInputRatioUnchanged(t *testing.T) {
 	// 2.5
 	ratio, ok = GetVideoInputRatio("doubao-seedance-2-5-260628", "1080p", true)
 	require.True(t, ok)
-	assert.InDelta(t, 33.12/70.0, ratio, eps)
+	assert.InDelta(t, 46.0/70.0, ratio, eps)
 
 	// 未配置模型返回 (0, false)。
 	_, ok = GetVideoInputRatio("nonexistent-model", "1080p", false)

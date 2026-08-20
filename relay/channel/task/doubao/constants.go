@@ -45,14 +45,14 @@ var videoPriceTable = map[string]map[videoPriceKey]float64{
 		{hasVideo: true}:  22.0,
 	},
 	"doubao-seedance-2-0-mini-260615": {
-		{hasVideo: false}: 9.2,
-		{hasVideo: true}:  5.6,
+		{hasVideo: false}: 23.0,
+		{hasVideo: true}:  14.0,
 	},
 	"doubao-seedance-2-5-260628": {
 		{hasVideo: false}:                70.0,
 		{hasVideo: true}:                 42.0,
-		{is1080p: true, hasVideo: false}: 55.44,
-		{is1080p: true, hasVideo: true}:  33.12,
+		{is1080p: true, hasVideo: false}: 77.0,
+		{is1080p: true, hasVideo: true}:  46.0,
 	},
 }
 
