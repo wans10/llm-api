@@ -113,18 +113,26 @@ func ValidateTopUpQuotaCapacity(userId int, creditedQuota int) error {
 // creditTopUpQuota atomically enforces the int32 wallet ceiling while adding
 // quota. Keeping the predicate and increment in one UPDATE prevents two
 // concurrent callbacks from both passing a separate read/check.
+//
+// Legacy users whose quota already exceeds MaxQuota (data written before the
+// ceiling was introduced) are exempted: we skip the ceiling predicate and
+// credit them unconditionally, matching the pre-payment exemption in
+// ValidateTopUpQuotaCapacity. Without this, their settlement would always
+// fail (WHERE quota <= maxCurrentQuota matches nothing) even though payment
+// already succeeded.
 func creditTopUpQuota(tx *gorm.DB, userId int, creditedQuota int, updates map[string]interface{}) error {
-	maxCurrentQuota, err := topUpQuotaMaxCurrent(creditedQuota)
-	if err != nil {
-		return err
-	}
-
 	updateFields := make(map[string]interface{}, len(updates)+1)
 	for key, value := range updates {
 		updateFields[key] = value
 	}
 	updateFields["quota"] = gorm.Expr("quota + ?", creditedQuota)
 
+	// First attempt: normal path — only update if the ceiling would not be
+	// exceeded after adding creditedQuota.
+	maxCurrentQuota, err := topUpQuotaMaxCurrent(creditedQuota)
+	if err != nil {
+		return err
+	}
 	result := tx.Model(&User{}).
 		Where("id = ? AND quota <= ?", userId, maxCurrentQuota).
 		Updates(updateFields)
@@ -135,13 +143,24 @@ func creditTopUpQuota(tx *gorm.DB, userId int, creditedQuota int, updates map[st
 		return nil
 	}
 
-	var count int64
-	if err := tx.Model(&User{}).Where("id = ?", userId).Count(&count).Error; err != nil {
+	// Zero rows matched. Check whether the user exists before deciding why.
+	var user User
+	if err := tx.Select("quota").Where("id = ?", userId).First(&user).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return gorm.ErrRecordNotFound
+		}
 		return err
 	}
-	if count == 0 {
-		return gorm.ErrRecordNotFound
+
+	// Legacy exemption: if the stored quota already exceeds MaxQuota, the
+	// ceiling predicate above never matches. Credit unconditionally so that a
+	// successful payment is not lost.
+	if user.Quota >= common.MaxQuota {
+		return tx.Model(&User{}).
+			Where("id = ?", userId).
+			Updates(updateFields).Error
 	}
+
 	return ErrTopUpQuotaLimitExceeded
 }
 

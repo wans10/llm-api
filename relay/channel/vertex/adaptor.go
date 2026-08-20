@@ -193,7 +193,7 @@ func (a *Adaptor) GetRequestURL(info *relaycommon.RelayInfo) (string, error) {
 
 		if strings.HasPrefix(info.UpstreamModelName, "imagen") {
 			suffix = "predict"
-		} else if isEmbeddingModel(info.UpstreamModelName) || info.RelayMode == constant.RelayModeEmbeddings || info.IsGeminiBatchEmbedding || strings.Contains(info.RequestURLPath, ":embedContent") || strings.Contains(info.RequestURLPath, ":batchEmbedContents") {
+		} else if isEmbeddingModel(info.UpstreamModelName) || info.RelayMode == constant.RelayModeEmbeddings || strings.Contains(info.RequestURLPath, ":embedContent") || strings.Contains(info.RequestURLPath, ":batchEmbedContents") {
 			suffix = "embedContent"
 		}
 
@@ -341,16 +341,11 @@ func (a *Adaptor) ConvertEmbeddingRequest(c *gin.Context, info *relaycommon.Rela
 		return nil, errors.New("input is empty")
 	}
 
-	parts := make([]dto.GeminiPart, 0, len(inputs))
-	for _, input := range inputs {
-		parts = append(parts, dto.GeminiPart{
-			Text: input,
-		})
-	}
-
+	// Vertex AI gemini-embedding-* only supports embedContent (single-item).
+	// Use the first input only; multi-input is not supported on this endpoint.
 	vertexReq := map[string]interface{}{
 		"content": dto.GeminiChatContent{
-			Parts: parts,
+			Parts: []dto.GeminiPart{{Text: inputs[0]}},
 		},
 	}
 
