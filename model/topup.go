@@ -63,7 +63,16 @@ func quotaFromTopupAmount(topUp *TopUp, displayType string, price float64) int {
 	dAmount := decimal.NewFromInt(topUp.Amount)
 
 	// 注意：displayType 由上层 controller 传入，值等同于 operation_setting.QuotaDisplayTypeCNY
-	if displayType == "CNY" && price > 0 {
+	if displayType == "CNY" {
+		if price <= 0 {
+			// Price 未配置时无法正确换算；返回 0 触发 ErrInvalidTopUpQuota，
+			// 通知网关重试，等管理员恢复 Price 配置后再次结算
+			common.SysError(fmt.Sprintf(
+				"quotaFromTopupAmount: CNY 模式下 Price 未配置（trade_no=%s, amount=%d），跳过额度发放",
+				topUp.TradeNo, topUp.Amount,
+			))
+			return 0
+		}
 		// Amount 是人民币金额，除以 Price 换算为 USD 等值再 × QuotaPerUnit
 		dAmount = dAmount.Div(decimal.NewFromFloat(price))
 	}
