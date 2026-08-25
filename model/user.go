@@ -1181,11 +1181,14 @@ func ValidateAccessToken(token string) (*User, error) {
 // GetUserQuota gets quota from Redis first, falls back to DB if needed
 func GetUserQuota(id int, fromDB bool) (quota int, err error) {
 	if !fromDB && common.RedisEnabled {
-		quota, err := getUserQuotaCache(id)
-		if err == nil {
+		quota, cacheErr := getUserQuotaCache(id)
+		if cacheErr == nil {
 			return quota, nil
 		}
-		// Don't return error - fall through to DB
+		if errors.Is(cacheErr, ErrUserAuthCachePending) {
+			return 0, cacheErr
+		}
+		// Other cache errors (miss, Redis outage, etc.) - fall through to DB
 	}
 	err = DB.Model(&User{}).Where("id = ?", id).Select("quota").Find(&quota).Error
 	if err != nil {

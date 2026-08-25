@@ -57,7 +57,15 @@ func quotaFromTopupAmount(topUp *TopUp, displayType string, price float64) int {
 
 	// Stripe 订单：Money 代表已按分组倍率换算后的美元数，直接 × QuotaPerUnit
 	if topUp.PaymentProvider == PaymentProviderStripe {
-		return common.QuotaFromDecimal(decimal.NewFromFloat(topUp.Money).Mul(dQuotaPerUnit))
+		quota, clamp := common.QuotaFromDecimalChecked(decimal.NewFromFloat(topUp.Money).Mul(dQuotaPerUnit))
+		if clamp != nil {
+			common.SysError(fmt.Sprintf(
+				"quotaFromTopupAmount: 额度换算发生饱和截断（trade_no=%s, money=%v, clamp=%+v），拒绝发放",
+				topUp.TradeNo, topUp.Money, clamp,
+			))
+			return 0
+		}
+		return quota
 	}
 
 	dAmount := decimal.NewFromInt(topUp.Amount)
@@ -77,7 +85,15 @@ func quotaFromTopupAmount(topUp *TopUp, displayType string, price float64) int {
 		dAmount = dAmount.Div(decimal.NewFromFloat(price))
 	}
 
-	return common.QuotaFromDecimal(dAmount.Mul(dQuotaPerUnit))
+	quota, clamp := common.QuotaFromDecimalChecked(dAmount.Mul(dQuotaPerUnit))
+	if clamp != nil {
+		common.SysError(fmt.Sprintf(
+			"quotaFromTopupAmount: 额度换算发生饱和截断（trade_no=%s, amount=%d, displayType=%s, clamp=%+v），拒绝发放",
+			topUp.TradeNo, topUp.Amount, displayType, clamp,
+		))
+		return 0
+	}
+	return quota
 }
 
 func (topUp *TopUp) Insert() error {
@@ -153,8 +169,10 @@ func creditTopUpQuota(tx *gorm.DB, userId int, creditedQuota int, updates map[st
 	}
 
 	// Zero rows matched. Check whether the user exists before deciding why.
+	// Locked so a concurrent settlement for the same legacy over-ceiling user
+	// cannot read the same stale quota and double-credit below.
 	var user User
-	if err := tx.Select("quota").Where("id = ?", userId).First(&user).Error; err != nil {
+	if err := lockForUpdate(tx).Select("quota").Where("id = ?", userId).First(&user).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return gorm.ErrRecordNotFound
 		}
