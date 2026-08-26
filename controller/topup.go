@@ -200,7 +200,11 @@ func getMinTopup() int64 {
 	case operation_setting.QuotaDisplayTypeTokens:
 		dMinTopup := decimal.NewFromInt(int64(minTopup))
 		dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-		return int64(common.QuotaFromDecimal(dMinTopup.Mul(dQuotaPerUnit)))
+		quota, err := common.WalletQuotaFromDecimalStrict(dMinTopup.Mul(dQuotaPerUnit))
+		if err != nil {
+			return common.MaxWalletQuota
+		}
+		minTopup = quota
 	case operation_setting.QuotaDisplayTypeCNY:
 		// MinTopUp 以 USD 定义，换算为人民币最低充值
 		if operation_setting.Price > 0 {
@@ -228,7 +232,7 @@ func getTopUpQuota(amount int64) (int, error) {
 		// USD or other display types: amount is in USD
 		quota = quota.Mul(quotaPerUnit)
 	}
-	return common.QuotaFromDecimalStrict(quota)
+	return common.WalletQuotaFromDecimalStrict(quota)
 }
 
 func getMaxTopUpAmount() int64 {
@@ -236,7 +240,7 @@ func getMaxTopUpAmount() int64 {
 		return 0
 	}
 	quotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-	maxStoredAmount := decimal.NewFromInt(common.MaxQuota - 1).
+	maxStoredAmount := decimal.NewFromInt(common.MaxWalletQuota).
 		Div(quotaPerUnit).
 		Floor()
 	switch operation_setting.GetQuotaDisplayType() {
@@ -256,7 +260,7 @@ func getMaxTopUpAmount() int64 {
 }
 
 func validateCreditedQuota(quota decimal.Decimal) (int, error) {
-	value, err := common.QuotaFromDecimalStrict(quota)
+	value, err := common.WalletQuotaFromDecimalStrict(quota)
 	if err != nil {
 		return 0, errors.New("充值额度超出系统可表示范围")
 	}

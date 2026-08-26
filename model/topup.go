@@ -42,26 +42,28 @@ const (
 )
 
 var (
-	ErrPaymentMethodMismatch   = errors.New("payment method mismatch")
-	ErrTopUpNotFound           = errors.New("topup not found")
-	ErrTopUpStatusInvalid      = errors.New("topup status invalid")
-	ErrInvalidTopUpQuota       = errors.New("invalid top-up quota")
-	ErrTopUpQuotaLimitExceeded = errors.New("top-up quota limit exceeded")
+	ErrPaymentMethodMismatch    = errors.New("payment method mismatch")
+	ErrTopUpNotFound            = errors.New("topup not found")
+	ErrTopUpStatusInvalid       = errors.New("topup status invalid")
+	ErrInvalidTopUpQuota        = errors.New("invalid top-up quota")
+	ErrTopUpQuotaLimitExceeded  = errors.New("top-up quota limit exceeded")
+	ErrWalletQuotaLimitExceeded = errors.New("wallet quota limit exceeded")
 )
 
 // quotaFromTopupAmount 根据显示类型计算应增加的额度。
 // displayType: 当前额度显示类型（"CNY"/"USD"/"TOKENS"）
 // price: 本地货币兑美元汇率（Payment.Price），CNY 模式下用于将人民币换算为 USD 等值额度。
+// 上限使用 WalletQuotaFromDecimalStrict（MaxWalletQuota = 2^53-1），与上游 rc.26 对齐。
 func quotaFromTopupAmount(topUp *TopUp, displayType string, price float64) int {
 	dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
 
 	// Stripe 订单：Money 代表已按分组倍率换算后的美元数，直接 × QuotaPerUnit
 	if topUp.PaymentProvider == PaymentProviderStripe {
-		quota, clamp := common.QuotaFromDecimalChecked(decimal.NewFromFloat(topUp.Money).Mul(dQuotaPerUnit))
-		if clamp != nil {
+		quota, err := common.WalletQuotaFromDecimalStrict(decimal.NewFromFloat(topUp.Money).Mul(dQuotaPerUnit))
+		if err != nil {
 			common.SysError(fmt.Sprintf(
-				"quotaFromTopupAmount: 额度换算发生饱和截断（trade_no=%s, money=%v, clamp=%+v），拒绝发放",
-				topUp.TradeNo, topUp.Money, clamp,
+				"quotaFromTopupAmount: 额度换算发生饱和截断（trade_no=%s, money=%v, err=%v），拒绝发放",
+				topUp.TradeNo, topUp.Money, err,
 			))
 			return 0
 		}
@@ -85,11 +87,11 @@ func quotaFromTopupAmount(topUp *TopUp, displayType string, price float64) int {
 		dAmount = dAmount.Div(decimal.NewFromFloat(price))
 	}
 
-	quota, clamp := common.QuotaFromDecimalChecked(dAmount.Mul(dQuotaPerUnit))
-	if clamp != nil {
+	quota, err := common.WalletQuotaFromDecimalStrict(dAmount.Mul(dQuotaPerUnit))
+	if err != nil {
 		common.SysError(fmt.Sprintf(
-			"quotaFromTopupAmount: 额度换算发生饱和截断（trade_no=%s, amount=%d, displayType=%s, clamp=%+v），拒绝发放",
-			topUp.TradeNo, topUp.Amount, displayType, clamp,
+			"quotaFromTopupAmount: 额度换算发生饱和截断（trade_no=%s, amount=%d, displayType=%s, err=%v），拒绝发放",
+			topUp.TradeNo, topUp.Amount, displayType, err,
 		))
 		return 0
 	}
@@ -103,61 +105,46 @@ func (topUp *TopUp) Insert() error {
 }
 
 func topUpQuotaMaxCurrent(creditedQuota int) (int, error) {
-	if creditedQuota <= 0 || creditedQuota >= common.MaxQuota {
+	if creditedQuota <= 0 || creditedQuota > common.MaxWalletQuota {
 		return 0, ErrInvalidTopUpQuota
 	}
-	return common.MaxQuota - 1 - creditedQuota, nil
+	return common.MaxWalletQuota - creditedQuota, nil
 }
 
 // ValidateTopUpQuotaCapacity performs the user-facing pre-payment check. The
 // settlement path repeats the same invariant with an atomic conditional
 // update, because the wallet balance can change after checkout creation.
 func ValidateTopUpQuotaCapacity(userId int, creditedQuota int) error {
-	if creditedQuota <= 0 || creditedQuota >= common.MaxQuota {
-		return ErrInvalidTopUpQuota
+	maxCurrentQuota, err := topUpQuotaMaxCurrent(creditedQuota)
+	if err != nil {
+		return err
 	}
 
 	var user User
 	if err := DB.Select("quota").Where("id = ?", userId).First(&user).Error; err != nil {
 		return err
 	}
-	// Skip the pre-check for users whose quota already exceeds MaxQuota (legacy
-	// data written before this limit was introduced). Their balance is already
-	// beyond the ceiling; blocking new top-ups adds no safety and only breaks
-	// UX. The atomic creditTopUpQuota UPDATE still enforces the ceiling at
-	// settlement time.
-	if user.Quota >= common.MaxQuota {
-		return nil
-	}
-	if user.Quota >= 0 && user.Quota+creditedQuota >= common.MaxQuota {
+	if user.Quota > maxCurrentQuota {
 		return ErrTopUpQuotaLimitExceeded
 	}
 	return nil
 }
 
-// creditTopUpQuota atomically enforces the int32 wallet ceiling while adding
-// quota. Keeping the predicate and increment in one UPDATE prevents two
+// creditTopUpQuota atomically enforces the wallet ceiling while adding quota.
+// Keeping the predicate and increment in one UPDATE prevents two
 // concurrent callbacks from both passing a separate read/check.
-//
-// Legacy users whose quota already exceeds MaxQuota (data written before the
-// ceiling was introduced) are exempted: we skip the ceiling predicate and
-// credit them unconditionally, matching the pre-payment exemption in
-// ValidateTopUpQuotaCapacity. Without this, their settlement would always
-// fail (WHERE quota <= maxCurrentQuota matches nothing) even though payment
-// already succeeded.
 func creditTopUpQuota(tx *gorm.DB, userId int, creditedQuota int, updates map[string]interface{}) error {
+	maxCurrentQuota, err := topUpQuotaMaxCurrent(creditedQuota)
+	if err != nil {
+		return err
+	}
+
 	updateFields := make(map[string]interface{}, len(updates)+1)
 	for key, value := range updates {
 		updateFields[key] = value
 	}
 	updateFields["quota"] = gorm.Expr("quota + ?", creditedQuota)
 
-	// First attempt: normal path — only update if the ceiling would not be
-	// exceeded after adding creditedQuota.
-	maxCurrentQuota, err := topUpQuotaMaxCurrent(creditedQuota)
-	if err != nil {
-		return err
-	}
 	result := tx.Model(&User{}).
 		Where("id = ? AND quota <= ?", userId, maxCurrentQuota).
 		Updates(updateFields)
@@ -168,26 +155,13 @@ func creditTopUpQuota(tx *gorm.DB, userId int, creditedQuota int, updates map[st
 		return nil
 	}
 
-	// Zero rows matched. Check whether the user exists before deciding why.
-	// Locked so a concurrent settlement for the same legacy over-ceiling user
-	// cannot read the same stale quota and double-credit below.
-	var user User
-	if err := lockForUpdate(tx).Select("quota").Where("id = ?", userId).First(&user).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return gorm.ErrRecordNotFound
-		}
+	var count int64
+	if err := tx.Model(&User{}).Where("id = ?", userId).Count(&count).Error; err != nil {
 		return err
 	}
-
-	// Legacy exemption: if the stored quota already exceeds MaxQuota, the
-	// ceiling predicate above never matches. Credit unconditionally so that a
-	// successful payment is not lost.
-	if user.Quota >= common.MaxQuota {
-		return tx.Model(&User{}).
-			Where("id = ?", userId).
-			Updates(updateFields).Error
+	if count == 0 {
+		return gorm.ErrRecordNotFound
 	}
-
 	return ErrTopUpQuotaLimitExceeded
 }
 
@@ -340,7 +314,7 @@ func Recharge(referenceId string, customerId string, callerIp string) (err error
 			return err
 		}
 
-		quota, err = common.QuotaFromDecimalStrict(
+		quota, err = common.WalletQuotaFromDecimalStrict(
 			decimal.NewFromFloat(topUp.Money).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
 		)
 		if err != nil || quota <= 0 {
@@ -584,6 +558,7 @@ func ManualCompleteTopUp(tradeNo string, displayType string, price float64, call
 	RecordTopupLog(userId, fmt.Sprintf("管理员补单成功，充值金额: %v，支付金额：%f", logger.FormatQuota(quotaToAdd), payMoney), callerIp, paymentMethod, "admin")
 	return nil
 }
+
 // RechargeCreem settles a Creem order. Unlike Epay/Waffo/Stripe, Creem uses
 // the pre-configured quota value stored in topUp.Amount at order creation time
 // (set from the product's Quota field in the admin backend). It does NOT apply
@@ -624,7 +599,7 @@ func RechargeCreem(referenceId string, customerEmail string, customerName string
 		}
 
 		// Creem 直接使用 Amount 作为充值额度（整数）
-		quota, err = common.QuotaFromDecimalStrict(decimal.NewFromInt(topUp.Amount))
+		quota, err = common.WalletQuotaFromDecimalStrict(decimal.NewFromInt(topUp.Amount))
 		if err != nil || quota <= 0 {
 			return ErrInvalidTopUpQuota
 		}
