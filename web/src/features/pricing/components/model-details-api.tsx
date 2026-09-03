@@ -67,9 +67,10 @@ type SampleContext = {
 function buildChatSample(lang: Lang, ctx: SampleContext): string {
   const url = `${ctx.baseUrl}${ctx.endpointPath}`
   const isResponses = ctx.endpointType === 'openai-response'
-  const isReasoning = /^o[1-4]|reasoning|thinking|deepseek-r/i.test(
-    ctx.modelName
-  )
+  const isReasoning =
+    /(?:^o[1-4]|reasoning|thinking|deepseek-r|^gpt-5(?:\.(?:1|2|3|4|5))?-pro(?:$|[-_]))/i.test(
+      ctx.modelName
+    )
   const userMessage = 'Explain quantum entanglement in one paragraph.'
 
   const bodyJson = isResponses
@@ -91,7 +92,7 @@ function buildChatSample(lang: Lang, ctx: SampleContext): string {
       `curl ${url} \\`,
       `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
       `  -H "Content-Type: application/json" \\`,
-      `  -d '${bodyJson.replace(/\n/g, '\n     ')}'`,
+      `  -d '${bodyJson.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
 
@@ -159,7 +160,7 @@ function buildAnthropicSample(lang: Lang, ctx: SampleContext): string {
       `  -H "x-api-key: $${ctx.apiKeyEnv}" \\`,
       `  -H "anthropic-version: 2023-06-01" \\`,
       `  -H "Content-Type: application/json" \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
   if (lang === 'python') {
@@ -231,7 +232,7 @@ function buildGeminiSample(lang: Lang, ctx: SampleContext): string {
     return [
       `curl '${url}' \\`,
       `  -H 'Content-Type: application/json' \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
   if (lang === 'python') {
@@ -281,7 +282,7 @@ function buildEmbeddingSample(lang: Lang, ctx: SampleContext): string {
       `curl ${url} \\`,
       `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
       `  -H "Content-Type: application/json" \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
   if (lang === 'python') {
@@ -333,6 +334,49 @@ function buildEmbeddingSample(lang: Lang, ctx: SampleContext): string {
   ].join('\n')
 }
 
+function buildGeminiEmbeddingSample(lang: Lang, ctx: SampleContext): string {
+  const url = `${ctx.baseUrl}${ctx.endpointPath}`
+  const text = 'The food was delicious and the waiter was friendly.'
+  const body = JSON.stringify({ content: { parts: [{ text }] } }, null, 2)
+
+  if (lang === 'curl') {
+    return [
+      `curl '${url}' \\`,
+      `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
+      "  -H 'Content-Type: application/json' \\",
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
+    ].join('\n')
+  }
+  if (lang === 'python') {
+    return [
+      'import requests',
+      '',
+      `response = requests.post('${url}',`,
+      '    headers={"Authorization": "Bearer <YOUR_API_KEY>"},',
+      `    json={"content": {"parts": [{"text": "${text}"}]}},`,
+      ')',
+      '',
+      'print(response.json()["embedding"]["values"][:8])',
+    ].join('\n')
+  }
+  const fetchSample = [
+    `const response = await fetch('${url}', {`,
+    "  method: 'POST',",
+    '  headers: {',
+    `    Authorization: \`Bearer \${process.env.${ctx.apiKeyEnv}}\`,`,
+    "    'Content-Type': 'application/json',",
+    '  },',
+    '  body: JSON.stringify({',
+    `    content: { parts: [{ text: '${text}' }] },`,
+    '  }),',
+    '})',
+    '',
+    'const data = await response.json()',
+    'console.log(data.embedding.values.slice(0, 8))',
+  ].join('\n')
+  return fetchSample
+}
+
 function buildImageSample(lang: Lang, ctx: SampleContext): string {
   const url = `${ctx.baseUrl}${ctx.endpointPath}`
   const prompt = 'A serene koi pond at sunset, ukiyo-e style.'
@@ -347,7 +391,7 @@ function buildImageSample(lang: Lang, ctx: SampleContext): string {
       `curl ${url} \\`,
       `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
       `  -H "Content-Type: application/json" \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
   if (lang === 'python') {
@@ -405,16 +449,194 @@ function buildImageSample(lang: Lang, ctx: SampleContext): string {
   ].join('\n')
 }
 
+function buildImageEditSample(lang: Lang, ctx: SampleContext): string {
+  const url = `${ctx.baseUrl}${ctx.endpointPath}`
+  const prompt = 'Add a red paper lantern to the scene.'
+
+  if (lang === 'curl') {
+    return [
+      `curl ${url} \\`,
+      `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
+      `  -F "model=${ctx.modelName}" \\`,
+      `  -F "prompt=${prompt}" \\`,
+      '  -F "image=@./input.png"',
+    ].join('\n')
+  }
+  if (lang === 'python') {
+    return [
+      'from openai import OpenAI',
+      '',
+      `client = OpenAI(base_url="${ctx.baseUrl}/v1", api_key="<YOUR_API_KEY>")`,
+      '',
+      'response = client.images.edit(',
+      `    model="${ctx.modelName}",`,
+      `    image=open("input.png", "rb"),`,
+      `    prompt="${prompt}",`,
+      ')',
+      '',
+      'print(response.data[0].url)',
+    ].join('\n')
+  }
+  if (lang === 'typescript') {
+    return [
+      "import fs from 'node:fs'",
+      "import OpenAI from 'openai'",
+      '',
+      'const client = new OpenAI({',
+      `  baseURL: '${ctx.baseUrl}/v1',`,
+      `  apiKey: process.env.${ctx.apiKeyEnv},`,
+      '})',
+      '',
+      'const response = await client.images.edit({',
+      `  model: '${ctx.modelName}',`,
+      "  image: fs.createReadStream('input.png'),",
+      `  prompt: '${prompt}',`,
+      '})',
+      '',
+      'console.log(response.data[0].url)',
+    ].join('\n')
+  }
+  return [
+    "const image = document.querySelector('input[type=file]').files[0]",
+    'const form = new FormData()',
+    `form.append('model', '${ctx.modelName}')`,
+    `form.append('prompt', '${prompt}')`,
+    "form.append('image', image)",
+    '',
+    `const response = await fetch('${url}', {`,
+    "  method: 'POST',",
+    '  headers: {',
+    `    Authorization: \`Bearer \${process.env.${ctx.apiKeyEnv}}\`,`,
+    '  },',
+    '  body: form,',
+    '})',
+    '',
+    'const data = await response.json()',
+    'console.log(data.data[0].url)',
+  ].join('\n')
+}
+
+function buildVideoSample(lang: Lang, ctx: SampleContext): string {
+  const url = `${ctx.baseUrl}${ctx.endpointPath}`
+  const prompt = 'A golden retriever runs through a field of flowers at sunset.'
+  const payload = {
+    model: ctx.modelName,
+    prompt,
+    seconds: '5',
+  }
+
+  if (lang === 'curl') {
+    const body = JSON.stringify(payload, null, 2)
+    return [
+      `curl ${url} \\`,
+      `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
+      `  -H "Content-Type: application/json" \\`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
+    ].join('\n')
+  }
+  if (lang === 'python') {
+    return [
+      'import requests',
+      '',
+      `response = requests.post('${url}',`,
+      '    headers={"Authorization": "Bearer <YOUR_API_KEY>"},',
+      `    json=${JSON.stringify(payload)},`,
+      ')',
+      '',
+      'print(response.json())',
+    ].join('\n')
+  }
+  const fetchSample = [
+    `const response = await fetch('${url}', {`,
+    "  method: 'POST',",
+    '  headers: {',
+    `    Authorization: \`Bearer \${process.env.${ctx.apiKeyEnv}}\`,`,
+    "    'Content-Type': 'application/json',",
+    '  },',
+    `  body: JSON.stringify(${JSON.stringify(payload, null, 2)}),`,
+    '})',
+    '',
+    'const task = await response.json()',
+    'console.log(task)',
+  ].join('\n')
+  return fetchSample
+}
+
+function buildVeoSample(lang: Lang, ctx: SampleContext): string {
+  const url = `${ctx.baseUrl}${ctx.endpointPath}`
+  const payload = {
+    instances: [
+      {
+        prompt:
+          'A cinematic aerial shot of a misty mountain valley at sunrise.',
+      },
+    ],
+    parameters: {
+      sampleCount: 1,
+      durationSeconds: 8,
+      aspectRatio: '16:9',
+      resolution: '720p',
+    },
+  }
+
+  if (lang === 'curl') {
+    const body = JSON.stringify(payload, null, 2)
+    return [
+      `curl ${url} \\`,
+      `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
+      `  -H "Content-Type: application/json" \\`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
+    ].join('\n')
+  }
+  if (lang === 'python') {
+    return [
+      'import requests',
+      '',
+      `response = requests.post('${url}',`,
+      '    headers={"Authorization": "Bearer <YOUR_API_KEY>"},',
+      `    json=${JSON.stringify(payload)},`,
+      ')',
+      '',
+      'print(response.json())',
+    ].join('\n')
+  }
+  return [
+    `const response = await fetch('${url}', {`,
+    "  method: 'POST',",
+    '  headers: {',
+    `    Authorization: \`Bearer \${process.env.${ctx.apiKeyEnv}}\`,`,
+    "    'Content-Type': 'application/json',",
+    '  },',
+    `  body: JSON.stringify(${JSON.stringify(payload, null, 2)}),`,
+    '})',
+    '',
+    'const operation = await response.json()',
+    'console.log(operation)',
+  ].join('\n')
+}
+
 function buildSample(
   lang: Lang,
   endpointType: string,
   ctx: SampleContext
 ): string {
+  if (ctx.endpointPath.includes(':predictLongRunning')) {
+    return buildVeoSample(lang, ctx)
+  }
+  if (ctx.endpointPath === '/v1/videos') return buildVideoSample(lang, ctx)
   if (endpointType === 'anthropic') return buildAnthropicSample(lang, ctx)
   if (endpointType === 'gemini') return buildGeminiSample(lang, ctx)
-  if (endpointType === 'embeddings' || endpointType === 'jina-rerank')
+  if (endpointType === 'embeddings' || endpointType === 'jina-rerank') {
     return buildEmbeddingSample(lang, ctx)
+  }
+  if (endpointType === 'embedContent') {
+    return buildGeminiEmbeddingSample(lang, ctx)
+  }
   if (endpointType === 'image-generation') return buildImageSample(lang, ctx)
+  if (endpointType === 'image-edit' || endpointType === 'image-edits') {
+    return buildImageEditSample(lang, ctx)
+  }
+  if (endpointType === 'openai-video') return buildVideoSample(lang, ctx)
   return buildChatSample(lang, ctx)
 }
 
@@ -434,7 +656,8 @@ function CodeSamplesSection(props: {
       (status as Record<string, unknown> | null)?.api_server_address ??
       (status as Record<string, unknown> | null)?.server_address ??
       (status as Record<string, unknown> | null)?.serverAddress ??
-      (status?.data as Record<string, unknown> | undefined)?.api_server_address ??
+      (status?.data as Record<string, unknown> | undefined)
+        ?.api_server_address ??
       (status?.data as Record<string, unknown> | undefined)?.server_address ??
       (status?.data as Record<string, unknown> | undefined)?.serverAddress
     if (candidate && typeof candidate === 'string') {
@@ -448,7 +671,10 @@ function CodeSamplesSection(props: {
     const types = props.model.supported_endpoint_types || []
     return types
       .map((type) => {
-        const info = props.endpointMap[type] || {}
+        const info =
+          props.model.supported_endpoints?.[type] ||
+          props.endpointMap[type] ||
+          {}
         let path = info.path || ''
         if (path && path.includes('{model}')) {
           path = replaceModelInPath(path, props.model.model_name || '')

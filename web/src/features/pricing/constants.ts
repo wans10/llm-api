@@ -1,4 +1,4 @@
-import { type TFunction } from 'i18next'
+import type { TFunction } from 'i18next'
 
 import type { TokenUnit } from './types'
 
@@ -8,9 +8,9 @@ import type { TokenUnit } from './types'
 
 /** Sort options for pricing models */
 export const SORT_OPTIONS = {
-  DEFAULT:    'default',
-  NAME:       'name',
-  PRICE_LOW:  'price-low',
+  DEFAULT: 'default',
+  NAME: 'name',
+  PRICE_LOW: 'price-low',
   PRICE_HIGH: 'price-high',
 } as const
 
@@ -18,9 +18,9 @@ export type SortOption = (typeof SORT_OPTIONS)[keyof typeof SORT_OPTIONS]
 
 export function getSortLabels(t: TFunction): Record<SortOption, string> {
   return {
-    [SORT_OPTIONS.DEFAULT]:    t('Default order'),
-    [SORT_OPTIONS.NAME]:       t('Name'),
-    [SORT_OPTIONS.PRICE_LOW]:  t('Price: Low to High'),
+    [SORT_OPTIONS.DEFAULT]: t('Default order'),
+    [SORT_OPTIONS.NAME]: t('Name'),
+    [SORT_OPTIONS.PRICE_LOW]: t('Price: Low to High'),
     [SORT_OPTIONS.PRICE_HIGH]: t('Price: High to Low'),
   }
 }
@@ -57,6 +57,7 @@ export const ENDPOINT_TYPES = {
   GEMINI: 'gemini',
   JINA_RERANK: 'jina-rerank',
   IMAGE_GENERATION: 'image-generation',
+  IMAGE_EDIT: 'image-edit',
   EMBEDDINGS: 'embeddings',
   OPENAI_VIDEO: 'openai-video',
 } as const
@@ -75,7 +76,8 @@ export function getEndpointTypeLabels(
     [ENDPOINT_TYPES.ANTHROPIC]: 'Anthropic',
     [ENDPOINT_TYPES.GEMINI]: 'Gemini',
     [ENDPOINT_TYPES.JINA_RERANK]: 'Rerank',
-    [ENDPOINT_TYPES.IMAGE_GENERATION]: t('Image'),
+    [ENDPOINT_TYPES.IMAGE_GENERATION]: t('Image Generation'),
+    [ENDPOINT_TYPES.IMAGE_EDIT]: t('Image Edit'),
     [ENDPOINT_TYPES.EMBEDDINGS]: t('Embeddings'),
     [ENDPOINT_TYPES.OPENAI_VIDEO]: t('Video'),
   }

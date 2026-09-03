@@ -8,6 +8,13 @@ var (
 		"o3-pro",
 		"o3-deep-research",
 		"o4-mini-deep-research",
+		"gpt-5-pro",
+		"gpt-5.1-pro",
+		"gpt-5.2-pro",
+		"gpt-5.3-pro",
+		"gpt-5.4-pro",
+		"gpt-5.5-pro",
+		"gpt-5.3-codex",
 	}
 	ImageGenerationModels = []string{
 		"dall-e-3",
@@ -27,8 +34,9 @@ var (
 )
 
 func IsOpenAIResponseOnlyModel(modelName string) bool {
+	modelName = strings.ToLower(modelName)
 	for _, m := range OpenAIResponseOnlyModels {
-		if strings.Contains(modelName, m) {
+		if modelName == m || strings.HasPrefix(modelName, m+"-") || strings.HasPrefix(modelName, m+"_") {
 			return true
 		}
 	}

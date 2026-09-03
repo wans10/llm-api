@@ -172,6 +172,13 @@ var defaultModelRatio = map[string]float64{
 	"claude-fable-5-high":                       5,
 	"claude-fable-5-medium":                     5,
 	"claude-fable-5-low":                        5,
+	"claude-fable-5-1":                          5, // $10 / 1M tokens
+	"claude-fable-5-1-thinking":                 5,
+	"claude-fable-5-1-max":                      5,
+	"claude-fable-5-1-xhigh":                    5,
+	"claude-fable-5-1-high":                     5,
+	"claude-fable-5-1-medium":                   5,
+	"claude-fable-5-1-low":                      5,
 	"claude-3-opus-20240229":                    7.5, // $15 / 1M tokens
 	"claude-opus-4-20250514":                    7.5,
 	"claude-opus-4-1-20250805":                  7.5,

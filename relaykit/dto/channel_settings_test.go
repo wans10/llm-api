@@ -522,6 +522,10 @@ func TestAdvancedCustomSupportedEndpointTypesForModel(t *testing.T) {
 				UpstreamPath: "/v1/messages",
 			},
 			{
+				IncomingPath: "/v1/images/edits",
+				UpstreamPath: "/v1/images/edits",
+			},
+			{
 				IncomingPath: "/custom/endpoint",
 				UpstreamPath: "/custom/endpoint",
 			},
@@ -533,13 +537,16 @@ func TestAdvancedCustomSupportedEndpointTypesForModel(t *testing.T) {
 		types.EndpointTypeOpenAIResponse,
 		types.EndpointTypeGemini,
 		types.EndpointTypeAnthropic,
+		types.EndpointTypeImageEdit,
 	}, config.SupportedEndpointTypesForModel("gemini-2.5-flash"))
 	assert.Equal(t, []types.EndpointType{
 		types.EndpointTypeOpenAI,
 		types.EndpointTypeAnthropic,
+		types.EndpointTypeImageEdit,
 	}, config.SupportedEndpointTypesForModel("gpt-4o"))
 	assert.Equal(t, []types.EndpointType{
 		types.EndpointTypeAnthropic,
+		types.EndpointTypeImageEdit,
 	}, config.SupportedEndpointTypesForModel("other-model"))
 }
 

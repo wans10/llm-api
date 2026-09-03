@@ -78,6 +78,14 @@ func pricingEndpointTypesFromPricing(pricings []Pricing) map[string][]constant.E
 	return byModel
 }
 
+func pricingEndpointsFromPricing(pricings []Pricing) map[string]map[string]common.EndpointInfo {
+	byModel := make(map[string]map[string]common.EndpointInfo)
+	for _, pricing := range pricings {
+		byModel[pricing.ModelName] = pricing.SupportedEndpoints
+	}
+	return byModel
+}
+
 func TestPricingAdvancedCustomUsesConfiguredEndpointTypes(t *testing.T) {
 	resetPricingEndpointTestTables(t)
 
@@ -107,7 +115,7 @@ func TestPricingAdvancedCustomUsesConfiguredEndpointTypes(t *testing.T) {
 	}, byModel["gpt-4o"])
 }
 
-func TestPricingModelMetadataEndpointsMergeWithAdvancedCustomInference(t *testing.T) {
+func TestPricingModelMetadataEndpointsOverrideAdvancedCustomInference(t *testing.T) {
 	resetPricingEndpointTestTables(t)
 
 	insertPricingEndpointChannel(t, 103, constant.ChannelTypeAdvancedCustom, pricingEndpointAdvancedCustomConfig(
@@ -130,10 +138,7 @@ func TestPricingModelMetadataEndpointsMergeWithAdvancedCustomInference(t *testin
 
 	byModel := pricingEndpointTypesByModel(t)
 
-	assert.Equal(t, []constant.EndpointType{
-		constant.EndpointTypeOpenAIResponse,
-		constant.EndpointTypeOpenAI,
-	}, byModel["gemini-2.5-flash"])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAI}, byModel["gemini-2.5-flash"])
 }
 
 func TestPricingModelMetadataEndpointsCanProvideEndpointWithoutChannelInference(t *testing.T) {
@@ -160,6 +165,85 @@ func TestPricingModelMetadataEndpointsCanProvideEndpointWithoutChannelInference(
 	byModel := pricingEndpointTypesByModel(t)
 
 	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAI}, byModel["metadata-only-model"])
+}
+
+func TestPricingImageEndpointMetadataOverridesGenericChannelEndpoint(t *testing.T) {
+	resetPricingEndpointTestTables(t)
+
+	insertPricingEndpointChannel(t, 105, constant.ChannelTypeOpenAI, dto.ChannelOtherSettings{})
+	insertPricingEndpointAbility(t, 105, "image-model")
+	require.NoError(t, DB.Create(&Model{
+		ModelName: "image-model",
+		Endpoints: `{
+			"image-generation": {"path": "/v1/images/generations", "method": "POST"},
+			"image-edit": {"path": "/v1/images/edits", "method": "POST"}
+		}`,
+		Status:   1,
+		NameRule: NameRuleExact,
+	}).Error)
+
+	byModel := pricingEndpointTypesByModel(t)
+
+	assert.ElementsMatch(t, []constant.EndpointType{
+		constant.EndpointTypeImageGeneration,
+		constant.EndpointTypeImageEdit,
+	}, byModel["image-model"])
+	endpointsByModel := pricingEndpointsFromPricing(GetPricing())
+	assert.Equal(t, common.EndpointInfo{Path: "/v1/images/generations", Method: "POST"}, endpointsByModel["image-model"]["image-generation"])
+	assert.Equal(t, common.EndpointInfo{Path: "/v1/images/edits", Method: "POST"}, endpointsByModel["image-model"]["image-edit"])
+}
+
+func TestPricingEmbeddingEndpointMetadataOverridesGenericChannelEndpoints(t *testing.T) {
+	resetPricingEndpointTestTables(t)
+
+	insertPricingEndpointChannel(t, 107, constant.ChannelTypeGemini, dto.ChannelOtherSettings{})
+	insertPricingEndpointAbility(t, 107, "gemini-embedding-2")
+	require.NoError(t, DB.Create(&Model{
+		ModelName: "gemini-embedding-2",
+		Endpoints: `{
+			"embedContent": {"path": "/v1beta/models/{model}:embedContent", "method": "POST"},
+			"embeddings": {"path": "/v1/embeddings", "method": "POST"}
+		}`,
+		Status:   1,
+		NameRule: NameRuleExact,
+	}).Error)
+
+	byModel := pricingEndpointTypesByModel(t)
+
+	assert.ElementsMatch(t, []constant.EndpointType{"embedContent", constant.EndpointTypeEmbeddings}, byModel["gemini-embedding-2"])
+}
+
+func TestPricingCustomEndpointsAreScopedToTheirModel(t *testing.T) {
+	resetPricingEndpointTestTables(t)
+
+	insertPricingEndpointChannel(t, 106, constant.ChannelTypeGemini, dto.ChannelOtherSettings{})
+	insertPricingEndpointAbility(t, 106, "gemini-3.7-flash")
+	insertPricingEndpointAbility(t, 106, "gemini-video")
+	require.NoError(t, DB.Create(&Model{
+		ModelName: "gemini-3.7-flash",
+		Endpoints: `{
+			"gemini": {"path": "/v1beta/models/{model}:generateContent", "method": "POST"},
+			"openai": {"path": "/v1/chat/completions", "method": "POST"}
+		}`,
+		Status:   1,
+		NameRule: NameRuleExact,
+	}).Error)
+	require.NoError(t, DB.Create(&Model{
+		ModelName: "gemini-video",
+		Endpoints: `{
+			"gemini": {"path": "/v1beta/models/{model}:predictLongRunning", "method": "POST"},
+			"openai": {"path": "/v1/videos", "method": "POST"}
+		}`,
+		Status:   1,
+		NameRule: NameRuleExact,
+	}).Error)
+
+	endpointsByModel := pricingEndpointsFromPricing(GetPricing())
+
+	assert.Equal(t, "/v1beta/models/{model}:generateContent", endpointsByModel["gemini-3.7-flash"]["gemini"].Path)
+	assert.Equal(t, "/v1/chat/completions", endpointsByModel["gemini-3.7-flash"]["openai"].Path)
+	assert.Equal(t, "/v1beta/models/{model}:predictLongRunning", endpointsByModel["gemini-video"]["gemini"].Path)
+	assert.Equal(t, "/v1/videos", endpointsByModel["gemini-video"]["openai"].Path)
 }
 
 func TestPricingAdvancedCustomMissingConfigFallsBackToChannelType(t *testing.T) {
@@ -294,4 +378,23 @@ func TestCacheUpdateChannelSyncsAdvancedCustomConfig(t *testing.T) {
 	CacheUpdateChannel(channel)
 
 	assert.Nil(t, channel2advancedCustomConfig[401])
+}
+
+func TestPricingOpenAIResponseOnlyModels(t *testing.T) {
+	resetPricingEndpointTestTables(t)
+
+	insertPricingEndpointChannel(t, 501, constant.ChannelTypeOpenAI, dto.ChannelOtherSettings{})
+	insertPricingEndpointAbility(t, 501, "gpt-5-pro")
+	insertPricingEndpointAbility(t, 501, "gpt-5.5-pro")
+	insertPricingEndpointAbility(t, 501, "gpt-5.3-codex")
+	insertPricingEndpointAbility(t, 501, "o3-pro")
+	insertPricingEndpointAbility(t, 501, "gpt-5")
+
+	byModel := pricingEndpointTypesByModel(t)
+
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIResponse}, byModel["gpt-5-pro"])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIResponse}, byModel["gpt-5.5-pro"])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIResponse}, byModel["gpt-5.3-codex"])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIResponse}, byModel["o3-pro"])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAI}, byModel["gpt-5"])
 }

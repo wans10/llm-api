@@ -17,29 +17,30 @@ import (
 )
 
 type Pricing struct {
-	ModelName              string                    `json:"model_name"`
-	Description            string                    `json:"description,omitempty"`
-	Icon                   string                    `json:"icon,omitempty"`
-	Tags                   string                    `json:"tags,omitempty"`
-	VendorID               int                       `json:"vendor_id,omitempty"`
-	SortOrder              int                       `json:"sort_order,omitempty"`
-	QuotaType              int                       `json:"quota_type"`
-	ModelRatio             float64                   `json:"model_ratio"`
-	ModelPrice             float64                   `json:"model_price"`
-	OwnerBy                string                    `json:"owner_by"`
-	CompletionRatio        float64                   `json:"completion_ratio"`
-	CacheRatio             *float64                  `json:"cache_ratio,omitempty"`
-	CreateCacheRatio       *float64                  `json:"create_cache_ratio,omitempty"`
-	ImageRatio             *float64                  `json:"image_ratio,omitempty"`
-	AudioRatio             *float64                  `json:"audio_ratio,omitempty"`
-	AudioCompletionRatio   *float64                  `json:"audio_completion_ratio,omitempty"`
-	EnableGroup            []string                  `json:"enable_groups"`
-	SupportedEndpointTypes []constant.EndpointType   `json:"supported_endpoint_types"`
-	BillingMode            string                    `json:"billing_mode,omitempty"`
-	BillingExpr            string                    `json:"billing_expr,omitempty"`
+	ModelName              string                          `json:"model_name"`
+	Description            string                          `json:"description,omitempty"`
+	Icon                   string                          `json:"icon,omitempty"`
+	Tags                   string                          `json:"tags,omitempty"`
+	VendorID               int                             `json:"vendor_id,omitempty"`
+	SortOrder              int                             `json:"sort_order,omitempty"`
+	QuotaType              int                             `json:"quota_type"`
+	ModelRatio             float64                         `json:"model_ratio"`
+	ModelPrice             float64                         `json:"model_price"`
+	OwnerBy                string                          `json:"owner_by"`
+	CompletionRatio        float64                         `json:"completion_ratio"`
+	CacheRatio             *float64                        `json:"cache_ratio,omitempty"`
+	CreateCacheRatio       *float64                        `json:"create_cache_ratio,omitempty"`
+	ImageRatio             *float64                        `json:"image_ratio,omitempty"`
+	AudioRatio             *float64                        `json:"audio_ratio,omitempty"`
+	AudioCompletionRatio   *float64                        `json:"audio_completion_ratio,omitempty"`
+	EnableGroup            []string                        `json:"enable_groups"`
+	SupportedEndpointTypes []constant.EndpointType         `json:"supported_endpoint_types"`
+	SupportedEndpoints     map[string]common.EndpointInfo  `json:"supported_endpoints"`
+	BillingMode            string                          `json:"billing_mode,omitempty"`
+	BillingExpr            string                          `json:"billing_expr,omitempty"`
 	VideoPriceTable        *constant.VideoPriceTable       `json:"video_price_table,omitempty"`
 	VideoSecondPriceTable  *constant.VideoSecondPriceTable `json:"video_second_price_table,omitempty"`
-	PricingVersion         string                    `json:"pricing_version,omitempty"`
+	PricingVersion         string                          `json:"pricing_version,omitempty"`
 }
 
 type PricingVendor struct {
@@ -181,6 +182,45 @@ func appendPricingEndpoint(endpoints []string, endpoint string) []string {
 	return append(endpoints, endpoint)
 }
 
+func getModelSupportedEndpoints(endpointTypes []constant.EndpointType, meta *Model) map[string]common.EndpointInfo {
+	endpoints := make(map[string]common.EndpointInfo, len(endpointTypes))
+	for _, endpointType := range endpointTypes {
+		if info, ok := common.GetDefaultEndpointInfo(endpointType); ok {
+			endpoints[string(endpointType)] = info
+		}
+	}
+	if meta == nil || strings.TrimSpace(meta.Endpoints) == "" {
+		return endpoints
+	}
+
+	var raw map[string]interface{}
+	if err := common.Unmarshal([]byte(meta.Endpoints), &raw); err != nil {
+		return endpoints
+	}
+	for endpointType, value := range raw {
+		info := common.EndpointInfo{Method: "POST"}
+		switch config := value.(type) {
+		case string:
+			info.Path = config
+		case map[string]interface{}:
+			path, ok := config["path"].(string)
+			if !ok {
+				continue
+			}
+			info.Path = path
+			if method, ok := config["method"].(string); ok {
+				info.Method = strings.ToUpper(method)
+			}
+		default:
+			continue
+		}
+		if strings.TrimSpace(info.Path) != "" {
+			endpoints[endpointType] = info
+		}
+	}
+	return endpoints
+}
+
 func updatePricing() {
 	//modelRatios := common.GetModelRatios()
 	enableAbilities, err := GetAllEnableAbilityWithChannels()
@@ -289,22 +329,22 @@ func updatePricing() {
 		modelSupportEndpointsStr[ability.Model] = endpoints
 	}
 
-	// 再补充模型自定义端点：若配置有效则追加到已有推断，不再裁剪渠道真实能力
+	// 模型自定义端点是模型广场的明确展示配置，配置有效时覆盖渠道推断的端点。
 	for modelName, meta := range metaMap {
 		if strings.TrimSpace(meta.Endpoints) == "" {
 			continue
 		}
 		var raw map[string]interface{}
 		if err := common.Unmarshal([]byte(meta.Endpoints), &raw); err == nil {
-			endpoints := modelSupportEndpointsStr[modelName]
+			configuredEndpoints := make([]string, 0, len(raw))
 			for k, v := range raw {
 				switch v.(type) {
 				case string, map[string]interface{}:
-					endpoints = appendPricingEndpoint(endpoints, k)
+					configuredEndpoints = appendPricingEndpoint(configuredEndpoints, k)
 				}
 			}
-			if len(endpoints) > 0 {
-				modelSupportEndpointsStr[modelName] = endpoints
+			if len(configuredEndpoints) > 0 {
+				modelSupportEndpointsStr[modelName] = configuredEndpoints
 			}
 		}
 	}
@@ -319,40 +359,13 @@ func updatePricing() {
 		modelSupportEndpointTypes[model] = supportedEndpoints
 	}
 
-	// 构建全局 supportedEndpointMap（默认 + 自定义覆盖）
+	// 构建全局默认端点映射。模型自定义端点保存在各自的 Pricing 中，避免不同模型的同类端点互相覆盖。
 	supportedEndpointMap = make(map[string]common.EndpointInfo)
-	// 1. 默认端点
 	for _, endpoints := range modelSupportEndpointTypes {
 		for _, et := range endpoints {
 			if info, ok := common.GetDefaultEndpointInfo(et); ok {
 				if _, exists := supportedEndpointMap[string(et)]; !exists {
 					supportedEndpointMap[string(et)] = info
-				}
-			}
-		}
-	}
-	// 2. 自定义端点（models 表）覆盖默认
-	for _, meta := range metaMap {
-		if strings.TrimSpace(meta.Endpoints) == "" {
-			continue
-		}
-		var raw map[string]interface{}
-		if err := common.Unmarshal([]byte(meta.Endpoints), &raw); err == nil {
-			for k, v := range raw {
-				switch val := v.(type) {
-				case string:
-					supportedEndpointMap[k] = common.EndpointInfo{Path: val, Method: "POST"}
-				case map[string]interface{}:
-					ep := common.EndpointInfo{Method: "POST"}
-					if p, ok := val["path"].(string); ok {
-						ep.Path = p
-					}
-					if m, ok := val["method"].(string); ok {
-						ep.Method = strings.ToUpper(m)
-					}
-					supportedEndpointMap[k] = ep
-				default:
-					// ignore unsupported types
 				}
 			}
 		}
@@ -364,6 +377,7 @@ func updatePricing() {
 			ModelName:              model,
 			EnableGroup:            groups.Items(),
 			SupportedEndpointTypes: modelSupportEndpointTypes[model],
+			SupportedEndpoints:     getModelSupportedEndpoints(modelSupportEndpointTypes[model], metaMap[model]),
 		}
 
 		// 补充模型元数据（描述、标签、供应商、状态）
