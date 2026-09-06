@@ -2,7 +2,7 @@
 
 ![new-api](/web/public/logo.png)
 
-# LLM Hub
+# New API
 
 🍥 **Passerelle de modèles étendus de nouvelle génération et système de gestion d'actifs d'IA**
 
@@ -38,7 +38,7 @@
     <img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=539ac4217e69431684ad4a0bab768811&claim_uid=tbFPfKIDHpc4TzR" alt="Featured｜HelloGitHub" style="width: 250px; height: 54px;" width="250" height="54" />
   </a><!--
   --><a href="https://www.producthunt.com/products/new-api/launches/new-api?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-new-api" target="_blank" rel="noopener noreferrer">
-    <img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1047693&theme=light&t=1769577875005" alt="LLM Hub - All-in-one AI asset management gateway. | Product Hunt" style="width: 250px; height: 54px;" width="250" height="54" />
+    <img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1047693&theme=light&t=1769577875005" alt="New API - All-in-one AI asset management gateway. | Product Hunt" style="width: 250px; height: 54px;" width="250" height="54" />
   </a>
 </p>
 
@@ -110,7 +110,7 @@
 
 ```bash
 # Cloner le projet
-git clone https://github.com/LLMHubTeam/llm-hub.git
+git clone https://github.com/QuantumNous/new-api.git
 cd new-api
 
 # Modifier la configuration docker-compose.yml
@@ -125,14 +125,14 @@ docker-compose up -d
 
 ```bash
 # Tirer la dernière image
-docker pull wans10/llm-api:latest
+docker pull calciumion/new-api:latest
 
 # Utilisation de SQLite (par défaut)
 docker run --name new-api -d --restart always \
   -p 3000:3000 \
   -e TZ=Asia/Shanghai \
   -v ./data:/data \
-  wans10/llm-api:latest
+  calciumion/new-api:latest
 
 # Utilisation de MySQL
 docker run --name new-api -d --restart always \
@@ -140,7 +140,7 @@ docker run --name new-api -d --restart always \
   -e SQL_DSN="root:123456@tcp(localhost:3306)/oneapi" \
   -e TZ=Asia/Shanghai \
   -v ./data:/data \
-  wans10/llm-api:latest
+  calciumion/new-api:latest
 ```
 
 > **💡 Astuce:** `-v ./data:/data` sauvegardera les données dans le dossier `data` du répertoire actuel, vous pouvez également le changer en chemin absolu comme `-v /your/custom/path:/data`
@@ -291,7 +291,7 @@ docker run --name new-api -d --restart always \
 ## 🚢 Déploiement
 
 > [!TIP]
-> **Dernière image Docker:** `wans10/llm-api:latest`
+> **Dernière image Docker:** `calciumion/new-api:latest`
 
 ### 📋 Exigences de déploiement
 
@@ -336,7 +336,7 @@ docker run --name new-api -d --restart always \
 
 ```bash
 # Cloner le projet
-git clone https://github.com/LLMHubTeam/llm-hub.git
+git clone https://github.com/QuantumNous/new-api.git
 cd new-api
 
 # Modifier la configuration
@@ -357,7 +357,7 @@ docker run --name new-api -d --restart always \
   -p 3000:3000 \
   -e TZ=Asia/Shanghai \
   -v ./data:/data \
-  wans10/llm-api:latest
+  calciumion/new-api:latest
 ```
 
 **Utilisation de MySQL:**
@@ -367,7 +367,7 @@ docker run --name new-api -d --restart always \
   -e SQL_DSN="root:123456@tcp(localhost:3306)/oneapi" \
   -e TZ=Asia/Shanghai \
   -v ./data:/data \
-  wans10/llm-api:latest
+  calciumion/new-api:latest
 ```
 
 > **💡 Explication du chemin:**
@@ -417,7 +417,7 @@ docker run --name new-api -d --restart always \
 | Projet | Description |
 |------|------|
 | [neko-api-key-tool](https://github.com/Calcium-Ion/neko-api-key-tool) | Outil de recherche de quota d'utilisation avec une clé |
-| [new-api-horizon](https://github.com/Calcium-Ion/new-api-horizon) | Version optimisée haute performance de LLM Hub |
+| [new-api-horizon](https://github.com/Calcium-Ion/new-api-horizon) | Version optimisée haute performance de New API |
 
 ---
 
@@ -465,7 +465,7 @@ Si les politiques de votre organisation ne permettent pas l'utilisation de logic
 
 <div align="center">
 
-### 💖 Merci d'utiliser LLM Hub
+### 💖 Merci d'utiliser New API
 
 Si ce projet vous est utile, bienvenue à nous donner une ⭐️ Étoile！
 

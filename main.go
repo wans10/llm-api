@@ -49,7 +49,7 @@ func main() {
 		return
 	}
 
-	common.SysLog("LLM Hub " + common.Version + " started")
+	common.SysLog("New API " + common.Version + " started")
 	if os.Getenv("GIN_MODE") != "debug" {
 		gin.SetMode(gin.ReleaseMode)
 	}

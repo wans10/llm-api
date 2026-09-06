@@ -20,6 +20,9 @@ jobs:
           - arch: amd64
             platform: linux/amd64
             runner: ubuntu-latest
+          - arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
 
     permissions:
@@ -54,7 +57,7 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: |
-            wans10/llm-api
+            calciumion/new-api
 
       - name: Build & push single-arch
         uses: docker/build-push-action@v6
@@ -63,8 +66,8 @@ jobs:
           platforms: ${{ matrix.platform }}
           push: true
           tags: |
-            wans10/llm-api:nightly-${{ matrix.arch }}
-            wans10/llm-api:${{ steps.version.outputs.value }}-${{ matrix.arch }}
+            calciumion/new-api:nightly-${{ matrix.arch }}
+            calciumion/new-api:${{ steps.version.outputs.value }}-${{ matrix.arch }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -98,11 +101,13 @@ jobs:
       - name: Create & push manifest (Docker Hub - nightly)
         run: |
           docker buildx imagetools create \
-            -t wans10/llm-api:nightly \
-            wans10/llm-api:nightly-amd64
+            -t calciumion/new-api:nightly \
+            calciumion/new-api:nightly-amd64 \
+            calciumion/new-api:nightly-arm64
 
       - name: Create & push manifest (Docker Hub - versioned nightly)
         run: |
           docker buildx imagetools create \
-            -t wans10/llm-api:${VERSION} \
-            wans10/llm-api:${VERSION}-amd64
+            -t calciumion/new-api:${VERSION} \
+            calciumion/new-api:${VERSION}-amd64 \
+            calciumion/new-api:${VERSION}-arm64

@@ -2,7 +2,7 @@
 
 ![new-api](/web/public/logo.png)
 
-# LLM Hub
+# New API
 
 🍥 **次世代大規模モデルゲートウェイとAI資産管理システム**
 
@@ -38,7 +38,7 @@
     <img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=539ac4217e69431684ad4a0bab768811&claim_uid=tbFPfKIDHpc4TzR" alt="Featured｜HelloGitHub" style="width: 250px; height: 54px;" width="250" height="54" />
   </a><!--
   --><a href="https://www.producthunt.com/products/new-api/launches/new-api?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-new-api" target="_blank" rel="noopener noreferrer">
-    <img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1047693&theme=light&t=1769577875005" alt="LLM Hub - All-in-one AI asset management gateway. | Product Hunt" style="width: 250px; height: 54px;" width="250" height="54" />
+    <img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1047693&theme=light&t=1769577875005" alt="New API - All-in-one AI asset management gateway. | Product Hunt" style="width: 250px; height: 54px;" width="250" height="54" />
   </a>
 </p>
 
@@ -110,7 +110,7 @@
 
 ```bash
 # プロジェクトをクローン
-git clone https://github.com/LLMHubTeam/llm-hub.git
+git clone https://github.com/QuantumNous/new-api.git
 cd new-api
 
 # docker-compose.yml 設定を編集
@@ -125,14 +125,14 @@ docker-compose up -d
 
 ```bash
 # 最新のイメージをプル
-docker pull wans10/llm-api:latest
+docker pull calciumion/new-api:latest
 
 # SQLiteを使用（デフォルト）
 docker run --name new-api -d --restart always \
   -p 3000:3000 \
   -e TZ=Asia/Shanghai \
   -v ./data:/data \
-  wans10/llm-api:latest
+  calciumion/new-api:latest
 
 # MySQLを使用
 docker run --name new-api -d --restart always \
@@ -140,7 +140,7 @@ docker run --name new-api -d --restart always \
   -e SQL_DSN="root:123456@tcp(localhost:3306)/oneapi" \
   -e TZ=Asia/Shanghai \
   -v ./data:/data \
-  wans10/llm-api:latest
+  calciumion/new-api:latest
 ```
 
 > **💡 ヒント:** `-v ./data:/data` は現在のディレクトリの `data` フォルダにデータを保存します。絶対パスに変更することもできます：`-v /your/custom/path:/data`
@@ -293,7 +293,7 @@ docker run --name new-api -d --restart always \
 ## 🚢 デプロイ
 
 > [!TIP]
-> **最新のDockerイメージ:** `wans10/llm-api:latest`
+> **最新のDockerイメージ:** `calciumion/new-api:latest`
 
 ### 📋 デプロイ要件
 
@@ -338,7 +338,7 @@ docker run --name new-api -d --restart always \
 
 ```bash
 # プロジェクトをクローン
-git clone https://github.com/LLMHubTeam/llm-hub.git
+git clone https://github.com/QuantumNous/new-api.git
 cd new-api
 
 # 設定を編集
@@ -359,7 +359,7 @@ docker run --name new-api -d --restart always \
   -p 3000:3000 \
   -e TZ=Asia/Shanghai \
   -v ./data:/data \
-  wans10/llm-api:latest
+  calciumion/new-api:latest
 ```
 
 **MySQLを使用:**
@@ -369,7 +369,7 @@ docker run --name new-api -d --restart always \
   -e SQL_DSN="root:123456@tcp(localhost:3306)/oneapi" \
   -e TZ=Asia/Shanghai \
   -v ./data:/data \
-  wans10/llm-api:latest
+  calciumion/new-api:latest
 ```
 
 > **💡 パス説明:**
@@ -417,7 +417,7 @@ docker run --name new-api -d --restart always \
 | プロジェクト | 説明 |
 |------|------|
 | [neko-api-key-tool](https://github.com/Calcium-Ion/neko-api-key-tool) | キー使用量クォータ照会ツール |
-| [new-api-horizon](https://github.com/Calcium-Ion/new-api-horizon) | LLM Hub高性能最適化版 |
+| [new-api-horizon](https://github.com/Calcium-Ion/new-api-horizon) | New API高性能最適化版 |
 
 ---
 
@@ -465,7 +465,7 @@ docker run --name new-api -d --restart always \
 
 <div align="center">
 
-### 💖 LLM Hubをご利用いただきありがとうございます
+### 💖 New APIをご利用いただきありがとうございます
 
 このプロジェクトがあなたのお役に立てたなら、ぜひ ⭐️ スターをください！
 
