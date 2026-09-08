@@ -171,7 +171,9 @@ function buildTypeDetailSegments(
     userGroupRatio !== -1
   const effectiveRatio = isUserGroup ? userGroupRatio : groupRatio
   const ratioMultiplier =
-    typeof effectiveRatio === 'number' && effectiveRatio > 0 ? effectiveRatio : 1
+    typeof effectiveRatio === 'number' && effectiveRatio > 0
+      ? effectiveRatio
+      : 1
 
   const priceOpts = { digitsLarge: 4, digitsSmall: 6, abbreviate: false }
   const formatPrice = (price: number) =>

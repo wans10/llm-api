@@ -92,7 +92,7 @@ import type {
   PricingModel,
   TokenUnit,
 } from '../types'
-import { DynamicPricingBreakdown } from './dynamic-pricing-breakdown'
+// import { DynamicPricingBreakdown } from './dynamic-pricing-breakdown'
 import { ModelBillingModeBadge } from './model-billing-mode-badge'
 import { ModelDetailsApi } from './model-details-api'
 import { ModelDetailsPerformance } from './model-details-performance'
@@ -645,7 +645,7 @@ function ModelHeader(props: { model: PricingModel }) {
 // Base price card (used in the Overview tab)
 // ----------------------------------------------------------------------------
 
-function PriceSection(props: {
+export function PriceSection(props: {
   model: PricingModel
   priceRate: number
   usdExchangeRate: number
@@ -883,7 +883,7 @@ function PriceSection(props: {
 // Auto group chain (used inside group pricing section)
 // ----------------------------------------------------------------------------
 
-function AutoGroupChain(props: { model: PricingModel; autoGroups: string[] }) {
+function AutoGroupChain(_props: { model: PricingModel; autoGroups: string[] }) {
   return null
   // const { t } = useTranslation()
   // const modelEnableGroups = Array.isArray(props.model.enable_groups)
@@ -1344,19 +1344,19 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
   const { t } = useTranslation()
   const showRechargePrice = props.showRechargePrice ?? false
 
-  const isDynamic =
-    props.model.billing_mode === 'tiered_expr' &&
-    Boolean(props.model.billing_expr)
+  // const isDynamic =
+  //   props.model.billing_mode === 'tiered_expr' &&
+  //   Boolean(props.model.billing_expr)
 
-  const simpleTaskPricing = hasSimpleTaskPricing(props.model)
-  const taskTiers = getTaskPricingDisplayTiers(
-    props.model.billing_expr,
-    props.model.billing_usage_schema
-  )
-  const showBasePrices =
-    !props.model.billing_usage_schema ||
-    simpleTaskPricing ||
-    taskTiers.length === 0
+  // const simpleTaskPricing = hasSimpleTaskPricing(props.model)
+  // const taskTiers = getTaskPricingDisplayTiers(
+  //   props.model.billing_expr,
+  //   props.model.billing_usage_schema
+  // )
+  // const showBasePrices =
+  //   !props.model.billing_usage_schema ||
+  //   simpleTaskPricing ||
+  //   taskTiers.length === 0
 
   return (
     <div className='@container/details space-y-4'>
