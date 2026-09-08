@@ -1383,7 +1383,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
 
           <section className='bg-card/60 space-y-5 rounded-xl border p-4 shadow-sm'>
             <SectionTitle>{t('Pricing')}</SectionTitle>
-            {showBasePrices && (
+            {/*{showBasePrices && (
               <PriceSection
                 model={props.model}
                 priceRate={props.priceRate}
@@ -1391,7 +1391,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
                 tokenUnit={props.tokenUnit}
                 showRechargePrice={showRechargePrice}
               />
-            )}
+            )}*/}
             {isDynamic && !simpleTaskPricing && (
               <DynamicPricingBreakdown
                 billingExpr={props.model.billing_expr}
