@@ -1392,7 +1392,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
                 showRechargePrice={showRechargePrice}
               />
             )}*/}
-            {isDynamic && !simpleTaskPricing && (
+            {/*{isDynamic && !simpleTaskPricing && (
               <DynamicPricingBreakdown
                 billingExpr={props.model.billing_expr}
                 usageSchema={props.model.billing_usage_schema}
@@ -1402,7 +1402,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
                   usdExchangeRate: props.usdExchangeRate,
                 }}
               />
-            )}
+            )}*/}
             <GroupPricingSection
               model={props.model}
               groupRatio={props.groupRatio}
