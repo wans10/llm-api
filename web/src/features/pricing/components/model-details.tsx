@@ -884,30 +884,31 @@ function PriceSection(props: {
 // ----------------------------------------------------------------------------
 
 function AutoGroupChain(props: { model: PricingModel; autoGroups: string[] }) {
-  const { t } = useTranslation()
-  const modelEnableGroups = Array.isArray(props.model.enable_groups)
-    ? props.model.enable_groups
-    : []
-  const autoChain = props.autoGroups.filter((g) =>
-    modelEnableGroups.includes(g)
-  )
-
-  if (autoChain.length === 0) return null
-
-  return (
-    <div className='text-muted-foreground mb-3 flex flex-wrap items-center gap-1 text-xs'>
-      <span className='font-medium'>{t('Auto Group Chain')}</span>
-      <span className='text-muted-foreground/40'>→</span>
-      {autoChain.map((g, idx) => (
-        <span key={g} className='flex items-center gap-1'>
-          <GroupBadge group={g} size='sm' />
-          {idx < autoChain.length - 1 && (
-            <span className='text-muted-foreground/40'>→</span>
-          )}
-        </span>
-      ))}
-    </div>
-  )
+  return null
+  // const { t } = useTranslation()
+  // const modelEnableGroups = Array.isArray(props.model.enable_groups)
+  //   ? props.model.enable_groups
+  //   : []
+  // const autoChain = props.autoGroups.filter((g) =>
+  //   modelEnableGroups.includes(g)
+  // )
+  //
+  // if (autoChain.length === 0) return null
+  //
+  // return (
+  //   <div className='text-muted-foreground mb-3 flex flex-wrap items-center gap-1 text-xs'>
+  //     <span className='font-medium'>{t('Auto Group Chain')}</span>
+  //     <span className='text-muted-foreground/40'>→</span>
+  //     {autoChain.map((g, idx) => (
+  //       <span key={g} className='flex items-center gap-1'>
+  //         <GroupBadge group={g} size='sm' />
+  //         {idx < autoChain.length - 1 && (
+  //           <span className='text-muted-foreground/40'>→</span>
+  //         )}
+  //       </span>
+  //     ))}
+  //   </div>
+  // )
 }
 
 type DynamicPriceOptions = Parameters<typeof getDynamicPriceEntries>[1]
